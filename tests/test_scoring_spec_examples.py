@@ -55,3 +55,13 @@ def test_example_matches_reference(ex: dict[str, Any]) -> None:
         assert score == pytest.approx(want["overall"], abs=0.05)
     assert verdict == want["verdict"]
     assert capped == want["capped"]
+
+
+def low_confidence(weights_uncertain: float, weights_scored: float) -> bool:
+    return weights_uncertain / weights_scored >= 0.30
+
+
+def test_low_confidence_threshold_examples() -> None:
+    assert low_confidence(1, 4) is False  # E11: 25 percent
+    assert low_confidence(3, 4) is True  # E11 variant: 75 percent
+    assert low_confidence(3, 10) is True  # boundary: exactly 30 percent

@@ -21,3 +21,7 @@ One short entry per real decision. Newest at the bottom. Format: what, why, what
 **D9. Fonts are bundled** (`@fontsource`), not loaded from Google. Why: privacy, speed, works offline.
 
 **D10. Commits and tags stay local until the owner pushes.** A tag at the end of every phase marks a known good state.
+
+**D11. A critical criterion marked not applicable is ignored** (18 Dec 2026). Why: a rule that does not apply to this answer should not be able to cap its score. Gave up: the stricter view that "critical" should always force a decision.
+
+**D12. v1 shows a "Low confidence" label, not a score range** (18 Dec 2026). The label appears when uncertain criteria carry 30 percent or more of the scored weight. Why: it tells the reader when to distrust the number, without adding a second number to explain. The range stays in the backlog for v1.1.

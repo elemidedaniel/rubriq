@@ -17,7 +17,7 @@ This is the contract for the scoring engine. The tests in `tests/` are written f
 | `rule` | Code only, never AI | 0 or 1 | the same |
 | any type, not applicable | AI judge or human | none | left out of the maths |
 
-**Weights** are whole numbers from 1 to 10. **Critical** criteria can be of any type; a critical criterion "fails" when its normalised result is 0.
+**Weights** are whole numbers from 1 to 10. **Critical** criteria can be of any type; a critical criterion "fails" when its normalised result is 0. A critical criterion marked not applicable is ignored completely: it neither counts in the maths nor can it trigger the cap (see example E10).
 
 **Rule kinds in v1:** word count within a range, must include terms, must not include terms, matches a pattern, valid JSON.
 
@@ -56,6 +56,7 @@ A rubric can change these three thresholds. The 40 cap for critical failures is 
 - The reported score is the **median** of the runs.
 - A `scale` criterion is **uncertain** when its highest and lowest runs differ by 2 or more points. A `binary` criterion is uncertain when the runs are not unanimous.
 - Rule criteria run once, because code gives the same answer every time.
+- **Low confidence flag:** if the uncertain criteria make up 30 percent or more of the total weight of the criteria that were scored, the overall result is shown with a "Low confidence" label and the message "Run it again or review the uncertain criteria." The number itself is not changed. (A score range is deferred to v1.1; see the backlog.)
 
 ## Human override
 
@@ -85,7 +86,11 @@ The same numbers are in `tests/fixtures/scoring_examples.json`, and `tests/test_
 
 **E9. A critical criterion that passes.** A is critical and passes, B scores 1 (0.0), equal weights. Raw = **50.0**. Verdict: **Needs work**. Critical only matters when it fails.
 
-## Open questions (decide before Phase 1 ends)
+**E10. A critical criterion that is not applicable.** A is critical and not applicable, B passes (weight 2), C scores 3 (normalised 0.5, weight 2). A is ignored entirely, so there is no cap. Raw = 100 x (2 x 1 + 2 x 0.5) / 4 = **75.0**. Verdict: **Good**.
 
-- Should a critical criterion marked not applicable be ignored? (Proposed: yes.)
-- Should the overall score show a range when many criteria are uncertain? (Proposed: v1.1.)
+**E11. Low confidence.** Three criteria are scored, weights 2, 1 and 1. The weight 1 criterion on a scale gets runs 2, 4, 5 (high minus low is 3, so it is uncertain; the median 4 is used). Uncertain weight is 1 of 4, which is 25 percent, below 30 percent, so no label. If the weight 2 criterion were also uncertain, the share would be 3 of 4 (75 percent) and the label appears. The number does not change either way.
+
+## Decisions on earlier open questions
+
+- **Critical and not applicable:** ignored. A critical rule that does not apply to this answer (for example "must cite sources" when the question needs none) must not cap the score. Recorded as D11.
+- **Uncertainty:** v1 shows a "Low confidence" label when uncertain criteria carry 30 percent or more of the weight. A score range is not in v1. Recorded as D12.

@@ -15,6 +15,6 @@ The full plan was written as a document before any code. This file tracks progre
 
 ## Phase 0 acceptance checks
 - [x] CI-equivalent checks green on the empty app (`make check`)
-- [x] Scoring spec has at least five worked examples (it has nine), each checked by a test
+- [x] Scoring spec has at least five worked examples (it has ten), each checked by a test
 - [x] Design tokens file exists, with an automatic contrast check in both themes
 - [x] Decision log, backlog and README exist

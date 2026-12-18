@@ -1,91 +1,295 @@
 {
-  "thresholds": {"excellent": 85, "good": 70, "needs_work": 50},
+  "thresholds": {
+    "excellent": 85,
+    "good": 70,
+    "needs_work": 50
+  },
   "critical_cap": 40,
   "examples": [
     {
       "id": "E1",
       "title": "Four yes/no checks, three pass",
       "criteria": [
-        {"id": "a", "kind": "binary", "weight": 1, "critical": false, "result": 1},
-        {"id": "b", "kind": "binary", "weight": 1, "critical": false, "result": 1},
-        {"id": "c", "kind": "binary", "weight": 1, "critical": false, "result": 1},
-        {"id": "d", "kind": "binary", "weight": 1, "critical": false, "result": 0}
+        {
+          "id": "a",
+          "kind": "binary",
+          "weight": 1,
+          "critical": false,
+          "result": 1
+        },
+        {
+          "id": "b",
+          "kind": "binary",
+          "weight": 1,
+          "critical": false,
+          "result": 1
+        },
+        {
+          "id": "c",
+          "kind": "binary",
+          "weight": 1,
+          "critical": false,
+          "result": 1
+        },
+        {
+          "id": "d",
+          "kind": "binary",
+          "weight": 1,
+          "critical": false,
+          "result": 0
+        }
       ],
-      "expect": {"overall": 75.0, "verdict": "Good", "capped": false}
+      "expect": {
+        "overall": 75.0,
+        "verdict": "Good",
+        "capped": false
+      }
     },
     {
       "id": "E2",
       "title": "Two 1-to-5 scales with different weights",
       "criteria": [
-        {"id": "a", "kind": "scale", "weight": 2, "critical": false, "result": 5},
-        {"id": "b", "kind": "scale", "weight": 1, "critical": false, "result": 3}
+        {
+          "id": "a",
+          "kind": "scale",
+          "weight": 2,
+          "critical": false,
+          "result": 5
+        },
+        {
+          "id": "b",
+          "kind": "scale",
+          "weight": 1,
+          "critical": false,
+          "result": 3
+        }
       ],
-      "expect": {"overall": 83.3, "verdict": "Good", "capped": false}
+      "expect": {
+        "overall": 83.3,
+        "verdict": "Good",
+        "capped": false
+      }
     },
     {
       "id": "E3",
       "title": "A not-applicable criterion is left out of the maths",
       "criteria": [
-        {"id": "a", "kind": "binary", "weight": 2, "critical": false, "result": 1},
-        {"id": "b", "kind": "scale", "weight": 1, "critical": false, "result": 2},
-        {"id": "c", "kind": "binary", "weight": 3, "critical": false, "result": null}
+        {
+          "id": "a",
+          "kind": "binary",
+          "weight": 2,
+          "critical": false,
+          "result": 1
+        },
+        {
+          "id": "b",
+          "kind": "scale",
+          "weight": 1,
+          "critical": false,
+          "result": 2
+        },
+        {
+          "id": "c",
+          "kind": "binary",
+          "weight": 3,
+          "critical": false,
+          "result": null
+        }
       ],
-      "expect": {"overall": 75.0, "verdict": "Good", "capped": false}
+      "expect": {
+        "overall": 75.0,
+        "verdict": "Good",
+        "capped": false
+      }
     },
     {
       "id": "E4",
       "title": "A failed critical criterion caps the score at 40",
       "criteria": [
-        {"id": "a", "kind": "binary", "weight": 1, "critical": true, "result": 0},
-        {"id": "b", "kind": "scale", "weight": 3, "critical": false, "result": 5}
+        {
+          "id": "a",
+          "kind": "binary",
+          "weight": 1,
+          "critical": true,
+          "result": 0
+        },
+        {
+          "id": "b",
+          "kind": "scale",
+          "weight": 3,
+          "critical": false,
+          "result": 5
+        }
       ],
-      "expect": {"overall": 40.0, "verdict": "Fail", "capped": true}
+      "expect": {
+        "overall": 40.0,
+        "verdict": "Fail",
+        "capped": true
+      }
     },
     {
       "id": "E5",
       "title": "Rule checks (scored by code) mixed with a scale",
       "criteria": [
-        {"id": "word_count", "kind": "rule", "weight": 1, "critical": false, "result": 1},
-        {"id": "must_include", "kind": "rule", "weight": 1, "critical": false, "result": 0},
-        {"id": "clarity", "kind": "scale", "weight": 2, "critical": false, "result": 4}
+        {
+          "id": "word_count",
+          "kind": "rule",
+          "weight": 1,
+          "critical": false,
+          "result": 1
+        },
+        {
+          "id": "must_include",
+          "kind": "rule",
+          "weight": 1,
+          "critical": false,
+          "result": 0
+        },
+        {
+          "id": "clarity",
+          "kind": "scale",
+          "weight": 2,
+          "critical": false,
+          "result": 4
+        }
       ],
-      "expect": {"overall": 62.5, "verdict": "Needs work", "capped": false}
+      "expect": {
+        "overall": 62.5,
+        "verdict": "Needs work",
+        "capped": false
+      }
     },
     {
       "id": "E6",
       "title": "Everything not applicable: nothing to score",
       "criteria": [
-        {"id": "a", "kind": "binary", "weight": 1, "critical": false, "result": null},
-        {"id": "b", "kind": "scale", "weight": 2, "critical": false, "result": null}
+        {
+          "id": "a",
+          "kind": "binary",
+          "weight": 1,
+          "critical": false,
+          "result": null
+        },
+        {
+          "id": "b",
+          "kind": "scale",
+          "weight": 2,
+          "critical": false,
+          "result": null
+        }
       ],
-      "expect": {"overall": null, "verdict": "Not scored", "capped": false}
+      "expect": {
+        "overall": null,
+        "verdict": "Not scored",
+        "capped": false
+      }
     },
     {
       "id": "E7",
       "title": "Exactly 85 is Excellent (boundary)",
       "criteria": [
-        {"id": "a", "kind": "binary", "weight": 17, "critical": false, "result": 1},
-        {"id": "b", "kind": "binary", "weight": 3, "critical": false, "result": 0}
+        {
+          "id": "a",
+          "kind": "binary",
+          "weight": 17,
+          "critical": false,
+          "result": 1
+        },
+        {
+          "id": "b",
+          "kind": "binary",
+          "weight": 3,
+          "critical": false,
+          "result": 0
+        }
       ],
-      "expect": {"overall": 85.0, "verdict": "Excellent", "capped": false}
+      "expect": {
+        "overall": 85.0,
+        "verdict": "Excellent",
+        "capped": false
+      }
     },
     {
       "id": "E8",
       "title": "The cap only lowers a score: a score already below 40 stays",
       "criteria": [
-        {"id": "a", "kind": "binary", "weight": 1, "critical": true, "result": 0},
-        {"id": "b", "kind": "scale", "weight": 1, "critical": false, "result": 2}
+        {
+          "id": "a",
+          "kind": "binary",
+          "weight": 1,
+          "critical": true,
+          "result": 0
+        },
+        {
+          "id": "b",
+          "kind": "scale",
+          "weight": 1,
+          "critical": false,
+          "result": 2
+        }
       ],
-      "expect": {"overall": 12.5, "verdict": "Fail", "capped": false}
+      "expect": {
+        "overall": 12.5,
+        "verdict": "Fail",
+        "capped": false
+      }
     },
     {
       "id": "E9",
       "title": "A critical criterion that passes does nothing special",
       "criteria": [
-        {"id": "a", "kind": "binary", "weight": 1, "critical": true, "result": 1},
-        {"id": "b", "kind": "scale", "weight": 1, "critical": false, "result": 1}
+        {
+          "id": "a",
+          "kind": "binary",
+          "weight": 1,
+          "critical": true,
+          "result": 1
+        },
+        {
+          "id": "b",
+          "kind": "scale",
+          "weight": 1,
+          "critical": false,
+          "result": 1
+        }
       ],
-      "expect": {"overall": 50.0, "verdict": "Needs work", "capped": false}
+      "expect": {
+        "overall": 50.0,
+        "verdict": "Needs work",
+        "capped": false
+      }
+    },
+    {
+      "id": "E10",
+      "title": "A critical criterion that is not applicable is ignored",
+      "criteria": [
+        {
+          "id": "a",
+          "kind": "binary",
+          "weight": 3,
+          "critical": true,
+          "result": null
+        },
+        {
+          "id": "b",
+          "kind": "binary",
+          "weight": 2,
+          "critical": false,
+          "result": 1
+        },
+        {
+          "id": "c",
+          "kind": "scale",
+          "weight": 2,
+          "critical": false,
+          "result": 3
+        }
+      ],
+      "expect": {
+        "overall": 75.0,
+        "verdict": "Good",
+        "capped": false
+      }
     }
   ]
 }
