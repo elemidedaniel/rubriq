@@ -1,0 +1,37 @@
+# Rubriq
+
+Paste an AI answer and a rubric. Rubriq scores every criterion with a short reason and an exact quote from the answer, so you can check each judgement in seconds.
+
+**Status:** Phase 0 complete (foundations). The scoring engine is next. See [docs/build-track.md](docs/build-track.md).
+
+## Why it is different
+- **Evidence you can check.** Every AI score must quote the answer, and the code verifies the quote is really there.
+- **Rules are scored by code.** Word counts, required terms and valid JSON never go to an AI.
+- **Humans stay in charge.** Override any score; Rubriq reports how often the AI judge agrees with you.
+- **Private by design.** The server stores nothing. Your rubrics and history stay in your browser.
+
+## Run it
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+make api            # API on http://localhost:8000 (health check at /health)
+
+cd web && npm ci && npm run dev   # app on http://localhost:5173
+```
+
+Run every check CI runs: `make check`.
+
+## Layout
+
+| Folder | What is in it |
+|---|---|
+| `core/rubriq/` | The engine: models, scoring, rule checks, evidence verification (Phase 1 onward) |
+| `api/rubriq_api/` | The stateless FastAPI server |
+| `web/` | The React and TypeScript app |
+| `evals/` | Hand-scored golden set that measures the tool itself (Phase 6) |
+| `docs/` | Scoring spec, design tokens, decision log, build track |
+| `tests/` | Python tests, including the worked examples from the scoring spec |
+
+## How we work
+Spec before code, one phase at a time, scope frozen per phase, a tag at the end of each phase. New ideas go in [BACKLOG.md](BACKLOG.md); real decisions go in [docs/decisions.md](docs/decisions.md).
