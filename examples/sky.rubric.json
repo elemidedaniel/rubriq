@@ -1,0 +1,15 @@
+{
+  "name": "Explain it to a 10-year-old",
+  "description": "Checks a short science explanation written for a child.",
+  "criteria": [
+    {"id": "accurate", "title": "Scientifically accurate", "kind": "scale", "weight": 3, "critical": true,
+     "description": "The explanation names the real cause and contains no false statements."},
+    {"id": "age", "title": "Suitable for a 10-year-old", "kind": "scale", "weight": 2,
+     "description": "Plain words and short sentences. Hard terms are explained."},
+    {"id": "length", "title": "Under 120 words", "kind": "rule", "weight": 1,
+     "rule": {"type": "word_count", "max_words": 120}},
+    {"id": "mentions_scatter", "title": "Mentions scattering", "kind": "rule", "weight": 1,
+     "rule": {"type": "includes", "terms": ["scatter"]}},
+    {"id": "analogy", "title": "Uses an everyday comparison", "kind": "binary", "weight": 1}
+  ]
+}

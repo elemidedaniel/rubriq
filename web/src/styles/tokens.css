@@ -26,6 +26,11 @@
   --rq-dur-fast: 120ms;
   --rq-dur: 200ms;
 
+  /* Brand: fixed in both themes (logo only) */
+  --rq-brand: #2b4bd6;
+  --rq-brand-fg: #ffffff;
+  --rq-mark: #ffd84d;
+
   /* Colour: light */
   --rq-bg: #fafaf7;
   --rq-surface: #ffffff;

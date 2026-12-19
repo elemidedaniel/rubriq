@@ -191,12 +191,19 @@
         {
           "id": "a",
           "kind": "binary",
-          "weight": 17,
+          "weight": 10,
           "critical": false,
           "result": 1
         },
         {
           "id": "b",
+          "kind": "binary",
+          "weight": 7,
+          "critical": false,
+          "result": 1
+        },
+        {
+          "id": "c",
           "kind": "binary",
           "weight": 3,
           "critical": false,

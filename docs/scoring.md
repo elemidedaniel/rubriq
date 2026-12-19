@@ -64,6 +64,18 @@ A rubric can change these three thresholds. The 40 cap for critical failures is 
 - The override replaces the AI score in the overall calculation.
 - **Agreement:** for the criteria a person reviewed, the share where the person kept the AI score. For a scale criterion a score within 1 point counts as agreement; for others it must match exactly. The screen shows this figure and how many criteria it is based on.
 
+## Phase 1 clarifications (decided while building the engine)
+
+- **Quotes shorter than 4 characters never count as evidence** (a one-letter quote would match almost anything). Rule results are exempt, because code finds those terms exactly.
+- **Median of runs:** with an even number of runs, the lower middle value is used (runs 2, 3, 4, 5 give 3).
+- **Not applicable from the judge:** a criterion is not applicable only if more than half the runs said so. If some runs scored and some said not applicable, the median of the scoring runs is used and the criterion is marked uncertain.
+- **What counts as a word:** a run of letters or digits, which may contain inner apostrophes and hyphens ("don't" and "10-year-old" are one word each). Dashes alone are not words.
+- **Terms rules** ignore case and whitespace differences. "All of" needs every term, "any of" needs one.
+- **Pattern rules** use a regular expression with a 1 second time limit. If the limit is hit the rule counts as not matching and says so.
+- **JSON rule:** the whole answer, trimmed, must be valid JSON. Text around it fails.
+- **Reasons** are cut to two sentences and 400 characters.
+- Rubric weights are 1 to 10, so exact-boundary examples use several criteria (see E7).
+
 ## Worked examples
 
 The same numbers are in `tests/fixtures/scoring_examples.json`, and `tests/test_scoring_spec_examples.py` checks them.
@@ -80,7 +92,7 @@ The same numbers are in `tests/fixtures/scoring_examples.json`, and `tests/test_
 
 **E6. Everything not applicable.** Nothing to score. Result: **Not scored**, no number.
 
-**E7. Exactly 85.** A passes (weight 17), B fails (weight 3). Raw = 100 x 17 / 20 = **85.0**. Verdict: **Excellent**, because the threshold is "85 or more".
+**E7. Exactly 85.** A passes (weight 10), B passes (weight 7), C fails (weight 3). Raw = 100 x 17 / 20 = **85.0**. Verdict: **Excellent**, because the threshold is "85 or more".
 
 **E8. The cap only lowers.** A is critical and fails, B scores 2 (0.25), equal weights. Raw = 100 x 0.25 / 2 = **12.5**. Overall stays **12.5** (already below 40). Verdict: **Fail**. The cap did not change the number, so the report does not claim it did.
 

@@ -25,3 +25,11 @@ One short entry per real decision. Newest at the bottom. Format: what, why, what
 **D11. A critical criterion marked not applicable is ignored** (18 Dec 2026). Why: a rule that does not apply to this answer should not be able to cap its score. Gave up: the stricter view that "critical" should always force a decision.
 
 **D12. v1 shows a "Low confidence" label, not a score range** (18 Dec 2026). The label appears when uncertain criteria carry 30 percent or more of the scored weight. Why: it tells the reader when to distrust the number, without adding a second number to explain. The range stays in the backlog for v1.1.
+
+**D13. Node 22 or newer** (18 Dec 2026). Declared in `.nvmrc` and `web/package.json`. Why: Node 20 is past end of life and the current test tools (Vitest, jsdom) require 22. Gave up: nothing; CI already used 22.
+
+**D14. Exact fractions for the maths** (19 Dec 2026). Scores are computed with `Fraction`, not floating point. Why: boundaries such as exactly 85 must be decided correctly, and 0.85 x 100 is not always 85.0 in floating point. Gave up: nothing measurable.
+
+**D15. The `regex` library, with a time limit, for pattern rules** (19 Dec 2026). Why: the built-in `re` can hang on a crafted pattern (a rubric author could paste one by accident). A test uses a known runaway pattern to prove the limit works. Gave up: one extra dependency.
+
+**D16. Judges are plug-ins behind one small interface** (19 Dec 2026). The engine and the command line accept any object with `score()`. Why: tests and the offline demo use the mock judge, and Phase 2 adds real providers without touching the engine.

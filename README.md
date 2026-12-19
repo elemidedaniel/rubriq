@@ -2,7 +2,7 @@
 
 Paste an AI answer and a rubric. Rubriq scores every criterion with a short reason and an exact quote from the answer, so you can check each judgement in seconds.
 
-**Status:** Phase 0 complete (foundations). The scoring engine is next. See [docs/build-track.md](docs/build-track.md).
+**Status:** Phase 1 complete (scoring engine and command line, demo judge only). The real AI judge is next. Try it: `make demo`. See [docs/build-track.md](docs/build-track.md).
 
 ## Why it is different
 - **Evidence you can check.** Every AI score must quote the answer, and the code verifies the quote is really there.
@@ -11,6 +11,8 @@ Paste an AI answer and a rubric. Rubriq scores every criterion with a short reas
 - **Private by design.** The server stores nothing. Your rubrics and history stay in your browser.
 
 ## Run it
+
+Needs **Python 3.12+** and **Node 22+** (Node 20 reached end of life in 2026; the test tools need 22). With nvm: `nvm install 22 && nvm use` (the `.nvmrc` file picks the version).
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate

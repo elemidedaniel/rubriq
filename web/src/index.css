@@ -19,6 +19,7 @@
   --color-warn: var(--rq-warn);
   --color-fail: var(--rq-fail);
   --color-mark: var(--rq-highlight);
+  --color-brand: var(--rq-brand);
   --radius-sm: var(--rq-radius-sm);
   --radius-md: var(--rq-radius-md);
   --radius-lg: var(--rq-radius-lg);

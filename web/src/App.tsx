@@ -1,42 +1,43 @@
-/* Phase 0 shell: proves the layout, tokens and fonts. The real workspace is built in Phase 4. */
+/* Phase 0 design preview: the real workspace is built in Phase 4. Everything here uses sample data. */
 
-const PANELS = [
-  { id: "rubric", title: "Rubric", hint: "What good looks like. Add criteria and weights." },
-  { id: "answer", title: "Answer", hint: "Paste the AI answer you want to check." },
-  { id: "results", title: "Results", hint: "Scores, reasons and evidence appear here." },
-] as const;
+import { AnswerView } from "./components/AnswerView";
+import { Logo } from "./components/Logo";
+import { Panel } from "./components/Panel";
+import { Results } from "./components/Results";
+import { RubricList } from "./components/RubricList";
+import { ThemeToggle } from "./components/ThemeToggle";
+import { ANSWER, CRITERIA, QUESTION, previewScore } from "./sample";
 
 export default function App() {
+  const { overall, verdict } = previewScore(CRITERIA);
+  const quotes = CRITERIA.flatMap((c) => (c.quote ? [c.quote] : []));
   return (
     <div className="mx-auto flex min-h-dvh max-w-[1400px] flex-col px-4 sm:px-6">
-      <header className="flex items-center justify-between py-5">
+      <header className="flex flex-wrap items-center justify-between gap-3 py-5">
+        <h1 className="m-0">
+          <Logo />
+        </h1>
         <div className="flex items-center gap-3">
-          <span
-            aria-hidden="true"
-            className="grid size-8 place-items-center rounded-md bg-accent font-semibold text-on-accent"
-          >
-            R
-          </span>
-          <h1 className="text-[1.0625rem] font-semibold tracking-tight">Rubriq</h1>
+          <span className="hidden text-[0.8125rem] text-muted sm:inline">Score an AI answer. Check the evidence.</span>
+          <ThemeToggle />
         </div>
-        <p className="hidden text-sm text-muted sm:block">
-          Score an AI answer. Check the evidence.
-        </p>
       </header>
 
-      <main className="grid flex-1 gap-4 pb-6 lg:grid-cols-[1fr_1.3fr_1fr]">
-        {PANELS.map((p) => (
-          <section
-            key={p.id}
-            aria-labelledby={`${p.id}-title`}
-            className="flex min-h-56 flex-col rounded-lg border border-line bg-surface p-5 shadow-card"
-          >
-            <h2 id={`${p.id}-title`} className="text-sm font-semibold uppercase tracking-wider text-muted">
-              {p.title}
-            </h2>
-            <p className="mt-2 text-muted">{p.hint}</p>
-          </section>
-        ))}
+      <p className="mb-4 rounded-md border border-line bg-surface-2 px-4 py-2.5 text-[0.875rem] text-muted">
+        <strong className="font-semibold text-ink">Design preview.</strong> This shows how Rubriq will look, using sample data. Scoring is not
+        connected yet.
+      </p>
+
+      <main className="grid flex-1 items-start gap-4 pb-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1.1fr)]">
+        <Panel id="rubric" title="Rubric" meta={`${CRITERIA.length} criteria`}>
+          <RubricList criteria={CRITERIA} />
+        </Panel>
+        <Panel id="answer" title="Answer">
+          <AnswerView question={QUESTION} answer={ANSWER} quotes={quotes} />
+        </Panel>
+        <Panel id="results" title="Results">
+          <Results overall={overall} verdict={verdict} criteria={CRITERIA} />
+        </Panel>
       </main>
     </div>
   );
