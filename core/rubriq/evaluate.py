@@ -4,11 +4,22 @@ from __future__ import annotations
 
 import re
 import statistics
+import time
+from concurrent.futures import ThreadPoolExecutor
 
 from .errors import ScoringError
 from .evidence import verify_quote
 from .judge import Judge, JudgeOutput
-from .models import Criterion, CriterionResult, Evaluation, Evidence, Kind, Rubric, Submission
+from .models import (
+    Criterion,
+    CriterionResult,
+    Evaluation,
+    Evidence,
+    Kind,
+    Meta,
+    Rubric,
+    Submission,
+)
 from .rules import run_rule
 from .scoring import check_score, score_evaluation
 
@@ -16,6 +27,7 @@ MAX_RUNS = 5
 MAX_EVIDENCE = 3
 MAX_REASON_CHARS = 400
 UNCERTAIN_SCALE_SPREAD = 2
+DEFAULT_WORKERS = 3
 
 
 def limit_reason(text: str) -> str:
@@ -53,28 +65,60 @@ def _evidence(answer: str, outputs: list[JudgeOutput]) -> list[Evidence]:
 
 def _judged(
     criterion: Criterion, submission: Submission, judge: Judge, runs: int
-) -> CriterionResult:
+) -> tuple[CriterionResult, list[JudgeOutput]]:
     outputs = [judge.score(criterion, submission) for _ in range(runs)]
-    for out in outputs:
+    readable = [o for o in outputs if o.error is None]
+    failed = len(outputs) - len(readable)
+    for out in readable:
         check_score(criterion.kind, out.score)
-    scores = [o.score for o in outputs]
+    if len(readable) * 2 <= len(outputs):  # too few readable runs to say anything
+        message = next(o.error for o in outputs if o.error)
+        return (
+            CriterionResult(
+                criterion_id=criterion.id, score=None, source="ai", failed_runs=failed,
+                error=f"Could not be scored: {message}",
+            ),
+            outputs,
+        )  # fmt: skip
+    scores = [o.score for o in readable]
     score, uncertain = aggregate(criterion.kind, scores)
-    chosen = next((o for o in outputs if o.score == score), outputs[0])
-    return CriterionResult(
+    chosen = next((o for o in readable if o.score == score), readable[0])
+    result = CriterionResult(
         criterion_id=criterion.id,
         score=score,
         reason=limit_reason(chosen.reason),
-        evidence=_evidence(submission.answer, outputs),
+        evidence=_evidence(submission.answer, readable),
         source="ai",
         runs=scores,
-        uncertain=uncertain,
+        uncertain=uncertain or failed > 0,
+        failed_runs=failed,
     )
+    return result, outputs
 
 
-def evaluate(rubric: Rubric, submission: Submission, judge: Judge, runs: int = 3) -> Evaluation:
+def evaluate(
+    rubric: Rubric,
+    submission: Submission,
+    judge: Judge,
+    runs: int = 3,
+    workers: int = DEFAULT_WORKERS,
+) -> Evaluation:
     if not 1 <= runs <= MAX_RUNS:
         raise ScoringError(f"runs must be between 1 and {MAX_RUNS}")
+    started = time.perf_counter()
+    judged = [c for c in rubric.criteria if c.kind is not Kind.RULE]
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        # map keeps rubric order; a provider error raised by the judge propagates from here
+        done = dict(
+            zip(
+                (c.id for c in judged),
+                pool.map(lambda c: _judged(c, submission, judge, runs), judged),
+                strict=True,
+            )
+        )
+
     results: list[CriterionResult] = []
+    all_outputs: list[JudgeOutput] = []
     for c in rubric.criteria:
         if c.kind is Kind.RULE:
             assert c.rule is not None  # guaranteed by the Criterion model
@@ -89,5 +133,19 @@ def evaluate(rubric: Rubric, submission: Submission, judge: Judge, runs: int = 3
                 )
             )
         else:
-            results.append(_judged(c, submission, judge, runs))
-    return score_evaluation(rubric, results)
+            result, outputs = done[c.id]
+            results.append(result)
+            all_outputs.extend(outputs)
+
+    evaluation = score_evaluation(rubric, results)
+    evaluation.meta = Meta(
+        judge=judge.name,
+        model=str(getattr(judge, "model", "")),
+        runs=runs,
+        calls=len(all_outputs),
+        failed_calls=sum(1 for o in all_outputs if o.error),
+        prompt_tokens=sum(o.prompt_tokens for o in all_outputs),
+        completion_tokens=sum(o.completion_tokens for o in all_outputs),
+        elapsed_ms=round((time.perf_counter() - started) * 1000),
+    )
+    return evaluation

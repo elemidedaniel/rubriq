@@ -60,10 +60,12 @@ def score_evaluation(rubric: Rubric, results: list[CriterionResult]) -> Evaluati
             scored.append((c, r, r.effective_score))
 
     ordered = [by_id[c.id] for c in rubric.criteria]
+    unscored = [r.criterion_id for r in ordered if r.error and r.override is None]
     if not scored:
         return Evaluation(
-            rubric_name=rubric.name, overall=None, overall_display=None, verdict=Verdict.NOT_SCORED,
-            capped=False, results=ordered,
+            rubric_name=rubric.name, overall=None, overall_display=None,
+            verdict=Verdict.INCOMPLETE if unscored else Verdict.NOT_SCORED,
+            capped=False, incomplete=bool(unscored), unscored=unscored, results=ordered,
         )  # fmt: skip
 
     total = sum(c.weight for c, _, _ in scored)
@@ -73,7 +75,12 @@ def score_evaluation(rubric: Rubric, results: list[CriterionResult]) -> Evaluati
 
     overall = min(raw, CRITICAL_CAP) if failed else raw
     capped = bool(failed) and raw > CRITICAL_CAP
-    verdict = Verdict.FAIL if failed else _verdict(overall, rubric)
+    if failed:
+        verdict = Verdict.FAIL
+    elif unscored:
+        verdict = Verdict.INCOMPLETE
+    else:
+        verdict = _verdict(overall, rubric)
 
     uncertain_weight = sum(c.weight for c, r, _ in scored if r.uncertain)
     share = Fraction(uncertain_weight, total)
@@ -86,5 +93,7 @@ def score_evaluation(rubric: Rubric, results: list[CriterionResult]) -> Evaluati
         cap_causes=failed,
         low_confidence=share >= LOW_CONFIDENCE_SHARE,
         uncertain_weight_share=float(share),
+        incomplete=bool(unscored),
+        unscored=unscored,
         results=ordered,
     )

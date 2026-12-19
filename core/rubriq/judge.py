@@ -17,6 +17,9 @@ class JudgeOutput:
     score: int | None  # None means "not applicable"
     reason: str
     quotes: tuple[str, ...] = ()
+    error: str | None = None  # set when the reply could not be read; score is then meaningless
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
 
 
 class Judge(Protocol):

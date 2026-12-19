@@ -21,6 +21,7 @@ class Verdict(StrEnum):
     NEEDS_WORK = "Needs work"
     FAIL = "Fail"
     NOT_SCORED = "Not scored"
+    INCOMPLETE = "Incomplete"
 
 
 class _Model(BaseModel):
@@ -166,6 +167,8 @@ class CriterionResult(_Model):
     source: Literal["rule", "ai", "human"] = "ai"
     runs: list[int | None] = Field(default_factory=list)
     uncertain: bool = False
+    failed_runs: int = 0
+    error: str | None = None
     override: Override | None = None
 
     @property
@@ -178,6 +181,17 @@ class CriterionResult(_Model):
         return self.source == "rule" or any(e.verified for e in self.evidence)
 
 
+class Meta(_Model):
+    judge: str
+    model: str = ""
+    runs: int = 0
+    calls: int = 0
+    failed_calls: int = 0
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    elapsed_ms: int = 0
+
+
 class Evaluation(_Model):
     rubric_name: str
     overall: float | None
@@ -187,4 +201,7 @@ class Evaluation(_Model):
     cap_causes: list[str] = Field(default_factory=list)
     low_confidence: bool = False
     uncertain_weight_share: float = 0.0
+    incomplete: bool = False
+    unscored: list[str] = Field(default_factory=list)
+    meta: Meta | None = None
     results: list[CriterionResult]

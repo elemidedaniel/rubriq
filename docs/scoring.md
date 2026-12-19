@@ -76,6 +76,14 @@ A rubric can change these three thresholds. The 40 cap for critical failures is 
 - **Reasons** are cut to two sentences and 400 characters.
 - Rubric weights are 1 to 10, so exact-boundary examples use several criteria (see E7).
 
+## When the judge fails (Phase 2)
+
+- A judge run is **failed** when the model's reply cannot be read as the required JSON, even after one repair attempt. A failed run is not a score and not "not applicable".
+- A criterion with some failed runs is scored from the readable runs and marked **uncertain**. It needs more than half of its runs to be readable; otherwise it is **unscored** and carries an error message.
+- If any criterion is unscored, the verdict is **Incomplete**. The overall number is still calculated from the criteria that were scored and is labelled partial. A **failed critical criterion still forces Fail**, because that outcome does not depend on the missing criteria.
+- Problems with the provider itself (rejected key, rate limit, service down, wrong model name) stop the run with a clear message. They are never turned into scores.
+- Not applicable and unscored are different: not applicable means the judge decided the criterion does not apply; unscored means we do not know.
+
 ## Worked examples
 
 The same numbers are in `tests/fixtures/scoring_examples.json`, and `tests/test_scoring_spec_examples.py` checks them.
@@ -101,6 +109,12 @@ The same numbers are in `tests/fixtures/scoring_examples.json`, and `tests/test_
 **E10. A critical criterion that is not applicable.** A is critical and not applicable, B passes (weight 2), C scores 3 (normalised 0.5, weight 2). A is ignored entirely, so there is no cap. Raw = 100 x (2 x 1 + 2 x 0.5) / 4 = **75.0**. Verdict: **Good**.
 
 **E11. Low confidence.** Three criteria are scored, weights 2, 1 and 1. The weight 1 criterion on a scale gets runs 2, 4, 5 (high minus low is 3, so it is uncertain; the median 4 is used). Uncertain weight is 1 of 4, which is 25 percent, below 30 percent, so no label. If the weight 2 criterion were also uncertain, the share would be 3 of 4 (75 percent) and the label appears. The number does not change either way.
+
+**E12. One criterion could not be scored.** A passes (weight 2), B scores 5 on a scale (weight 1), C is unscored because the judge's replies were unreadable (weight 2). Overall is calculated from A and B only: 100 x (2 x 1 + 1 x 1) / 3 = **100.0**, labelled partial. Verdict: **Incomplete**, not Excellent.
+
+**E13. Unscored plus a failed critical criterion.** A is critical and fails, B is unscored. Verdict: **Fail**. The missing criterion cannot change a critical failure.
+
+**E14. Everything unscored.** Overall: none. Verdict: **Incomplete** (not "Not scored", which is reserved for "every criterion is not applicable").
 
 ## Decisions on earlier open questions
 
