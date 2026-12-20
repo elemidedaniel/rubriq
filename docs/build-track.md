@@ -7,7 +7,7 @@ The full plan was written as a document before any code. This file tracks progre
 | 0. Foundations | Repo, CI, design tokens, specs, backlog, decision log | Done, tag `phase-0` |
 | 1. Core engine | Models, scoring maths, rule checks, evidence verification, mock judge, command line | Done, tag `phase-1` |
 | 2. The AI judge | Providers, prompts, strict JSON, retries, consistency runs, injection defence | Done, tag `phase-2` |
-| 3. The API | Score, compare and health endpoints, streaming, errors, limits | |
+| 3. The API | Score, compare and health endpoints, streaming, errors, limits | Done, tag `phase-3` |
 | 4. Web app MVP | Workspace, rubric builder, answer editor, results with evidence highlights | |
 | 5. Real-life features | Templates, compare, override and agreement, history, import/export, rubric check, report | |
 | 6. Quality pass | Golden-set evaluation, accessibility, end-to-end tests, security review | |
@@ -31,4 +31,13 @@ The full plan was written as a document before any code. This file tracks progre
 - [x] Unreadable or hijacked replies never crash a run: they become failed runs, then an Incomplete verdict
 - [x] Provider errors (key, rate limit, model, outage) stop the run with a clear message
 - [x] Key never in repr, errors or arguments; full suite and 100% core coverage green
-- [ ] **Needs your key:** real run on the sample rubric, and `python evals/injection/run.py` (results recorded in Phase 6)
+- [x] Real run on the sample rubric (75.0, Good, 9/9 calls readable) and live injection run: 24/25 first, 25/25 after one prompt fix (openai/gpt-oss-120b, one sample, 19 Dec 2026)
+
+## Phase 3 acceptance checks
+
+- [x] `/health`, `/v1/providers`, `/v1/score`, `/v1/score/stream`, `/v1/compare` work; checked on a real running server as well as in tests
+- [x] Every error has one shape and a stable code; no error repeats the request text or a key (tested)
+- [x] Limits: body size, rate, concurrency; custom provider addresses off by default (tested)
+- [x] Core and API at 100% line coverage; ruff, mypy, full suite green
+- [x] Re-checked line by line; six real bugs reproduced and fixed (decision D29), including a live-server test that hanging up on a stream stops the run
+- [ ] **Your check:** one live `/v1/score` call through the API with your Groq key (command in the hand-off)

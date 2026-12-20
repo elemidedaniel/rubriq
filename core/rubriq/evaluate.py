@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import re
 import statistics
+import threading
 import time
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
 from .errors import ScoringError
@@ -28,6 +30,12 @@ MAX_EVIDENCE = 3
 MAX_REASON_CHARS = 400
 UNCERTAIN_SCALE_SPREAD = 2
 DEFAULT_WORKERS = 3
+
+Progress = Callable[[int, int, str], None]  # (done, total, criterion id)
+
+
+class Cancelled(Exception):
+    """Raised inside a run when the caller no longer wants the result."""
 
 
 def limit_reason(text: str) -> str:
@@ -102,17 +110,35 @@ def evaluate(
     judge: Judge,
     runs: int = 3,
     workers: int = DEFAULT_WORKERS,
+    progress: Progress | None = None,
+    cancel: threading.Event | None = None,
 ) -> Evaluation:
     if not 1 <= runs <= MAX_RUNS:
         raise ScoringError(f"runs must be between 1 and {MAX_RUNS}")
     started = time.perf_counter()
     judged = [c for c in rubric.criteria if c.kind is not Kind.RULE]
+    total, finished, lock = len(rubric.criteria), [0], threading.Lock()
+
+    def tick(criterion_id: str) -> None:
+        with lock:
+            finished[0] += 1
+            n = finished[0]
+        if progress:
+            progress(n, total, criterion_id)
+
+    def work(c: Criterion) -> tuple[CriterionResult, list[JudgeOutput]]:
+        if cancel is not None and cancel.is_set():
+            raise Cancelled
+        out = _judged(c, submission, judge, runs)
+        tick(c.id)
+        return out
+
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         # map keeps rubric order; a provider error raised by the judge propagates from here
         done = dict(
             zip(
                 (c.id for c in judged),
-                pool.map(lambda c: _judged(c, submission, judge, runs), judged),
+                pool.map(work, judged),
                 strict=True,
             )
         )
@@ -132,6 +158,7 @@ def evaluate(
                     source="rule",
                 )
             )
+            tick(c.id)
         else:
             result, outputs = done[c.id]
             results.append(result)

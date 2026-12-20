@@ -42,14 +42,20 @@ class ChatClient:
         transport: httpx.BaseTransport | None = None,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
-        if not api_key.strip():
+        api_key = api_key.strip()
+        if not api_key:
             raise JudgeAuthError("no API key was given")
+        if not api_key.isascii() or not api_key.isprintable() or any(c.isspace() for c in api_key):
+            raise JudgeAuthError("the API key has characters that keys never contain")
         self.base_url = base_url.rstrip("/")
         self.model = model
-        self._key = api_key.strip()
+        self._key = api_key
         self._retries = retries
         self._sleep = sleep
         self._http = httpx.Client(timeout=timeout, transport=transport)
+
+    def close(self) -> None:
+        self._http.close()
 
     def __repr__(self) -> str:
         return f"ChatClient(base_url={self.base_url!r}, model={self.model!r})"

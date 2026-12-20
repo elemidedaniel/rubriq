@@ -25,6 +25,12 @@ class LLMJudge:
         self.name = name
         self.model = client.model
 
+    def close(self) -> None:
+        """Release the connection pool. Safe to call more than once."""
+        close = getattr(self.client, "close", None)
+        if callable(close):
+            close()
+
     def score(self, criterion: Criterion, submission: Submission) -> JudgeOutput:
         messages = build_messages(criterion, submission)
         first = self.client.complete(messages)

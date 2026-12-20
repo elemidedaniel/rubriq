@@ -5,6 +5,8 @@ import os
 import sys
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "core"))
 
 from rubriq.client import GROQ_DEFAULT_MODEL, groq_client  # noqa: E402
@@ -13,6 +15,7 @@ from rubriq.llm_judge import LLMJudge  # noqa: E402
 
 
 def main() -> int:
+    load_dotenv()  # keys from a local .env file; real environment variables win
     key = os.environ.get("GROQ_API_KEY", "")
     if not key:
         print("Set GROQ_API_KEY in your environment first.", file=sys.stderr)

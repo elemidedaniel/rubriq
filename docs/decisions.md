@@ -42,3 +42,15 @@ One short entry per real decision. Newest at the bottom. Format: what, why, what
 - **D20. Keys come from the environment only.** Never from command-line arguments, never in repr, errors or logs.
 - **D21. Default Groq model is a default, not a promise.** Model names change; override with `--model` or `RUBRIQ_MODEL`.
 - **D22. Injection claims are limited to what was measured.** Offline tests prove the structure (fences, fixed system prompt, strict parsing, quote checking). Susceptibility of a real model is measured only by `evals/injection/run.py` with a key.
+- **D21 (updated).** The first default, `llama-3.3-70b-versatile`, returned 404 on the first live run (Groq retired it). Default is now `openai/gpt-oss-120b`. It is a reasoning model, so the reply budget was raised from 400 to 1500 tokens so thinking cannot use up the answer.
+
+## Phase 3 decisions
+
+- **D23. Key in a header, never the body.** `X-Judge-Key` is the only place the key travels, so body logging or error echoes cannot capture it. Errors never repeat request text (422 lists field paths and reasons only).
+- **D24. Custom provider addresses are off by default.** `openai-compatible` makes the server call any address the caller picks (a server-side request forgery risk on a public host). It needs `RUBRIQ_ALLOW_CUSTOM_URLS=1`, and then https is required unless the address is this computer.
+- **D25. Limits fail fast and plainly.** Body size (413), missing length (411), per-client rate (429 with Retry-After), concurrent runs (503). The rate limiter is in memory, so per process; a shared store is a Phase 7 item if the site runs more than one process.
+- **D26. Streaming sends progress, not partial scores.** Events: `start`, `progress`, `result` or `error`. Closing the connection stops criteria that have not started.
+- **D27. Compare ranks by unrounded overall.** Ties share a rank and produce no winner; incomplete results are listed but not ranked.
+- **D28. A 0 or not applicable needs no quote.** An absence cannot be quoted, so it is no longer flagged unsupported (found in the first live run).
+- **D29. Review fixes (Phase 3 re-check).** Found by reproducing before fixing: errors lost their CORS headers (so a browser could not show them); odd characters in a key caused a 500 or a misleading "unreachable"; `Retry-After` did not match the message; every request left an HTTP client open; one request could ask for 600 judge calls; closing a stream did not stop the run on a real server (blocking queue). Fixed with a plain ASGI guard (outermost CORS, crash safety net), key validation, closed clients, a 300-call cap and an async stream queue. A flaky Phase 2 test that compared timings was fixed too. One suspected bug (calls continuing after a rejected key) was measured and was not a bug.
+- **D30. `.env` for local runs, server key opt-in.** `make api`, `python -m rubriq` and the injection script read `.env` (python-dotenv). The API uses a server-held key only when `RUBRIQ_USE_SERVER_KEY=1` (off by default, keeps D2 and D20 for public hosting). Tests never read `.env`: loading happens at the entry points, not inside `main()`.

@@ -22,7 +22,7 @@ select = ["E", "F", "I", "UP", "B", "SIM", "C4"]
 "tests/**" = ["E501"]
 
 [tool.coverage.run]
-source = ["core/rubriq"]
+source = ["core/rubriq", "api/rubriq_api"]
 
 [tool.coverage.report]
 fail_under = 95

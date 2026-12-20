@@ -2,7 +2,7 @@
 
 Paste an AI answer and a rubric. Rubriq scores every criterion with a short reason and an exact quote from the answer, so you can check each judgement in seconds.
 
-**Status:** Phase 2 complete (scoring engine, command line, Groq and OpenAI-compatible AI judge with injection defences). The API is next. Try it offline: `make demo`; with a key see [docs/judge.md](docs/judge.md). See [docs/build-track.md](docs/build-track.md).
+**Status:** Phase 3 complete (scoring engine, command line, AI judge with injection defences, and the API: score, stream, compare). The web app is next. API reference: [docs/api.md](docs/api.md). Try it offline: `make demo`; with a key see [docs/judge.md](docs/judge.md). See [docs/build-track.md](docs/build-track.md).
 
 ## Why it is different
 - **Evidence you can check.** Every AI score must quote the answer, and the code verifies the quote is really there.

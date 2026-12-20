@@ -3,3 +3,4 @@ fastapi>=0.110
 httpx>=0.27
 uvicorn>=0.29
 regex>=2024.5.15
+python-dotenv>=1.0

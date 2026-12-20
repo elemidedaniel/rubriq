@@ -177,8 +177,11 @@ class CriterionResult(_Model):
 
     @property
     def supported(self) -> bool:
-        """Rule results are exact. AI results need at least one quote verified in the answer."""
-        return self.source == "rule" or any(e.verified for e in self.evidence)
+        """Rule results are exact. An AI result needs at least one quote verified in the answer,
+        except a 0 (the thing is missing, so there is nothing to quote) or not applicable."""
+        if self.source == "rule" or self.score in (None, 0):
+            return True
+        return any(e.verified for e in self.evidence)
 
 
 class Meta(_Model):

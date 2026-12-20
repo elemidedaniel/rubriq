@@ -28,6 +28,13 @@ class Judge(Protocol):
     def score(self, criterion: Criterion, submission: Submission) -> JudgeOutput: ...
 
 
+def close_judge(judge: Judge) -> None:
+    """Close a judge that holds connections (the mock judge holds none)."""
+    close = getattr(judge, "close", None)
+    if callable(close):
+        close()
+
+
 class MockJudge:
     """Deterministic stand-in. With a script, it replays the given outputs per criterion id
     (cycling if there are more runs than outputs). Without one, it makes up stable demo scores.

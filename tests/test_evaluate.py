@@ -152,8 +152,9 @@ def test_the_reason_comes_from_a_run_that_matches_the_final_score() -> None:
 
 def test_mock_judge_is_deterministic_and_honest_about_itself() -> None:
     r = rubric(scale("a"), binary("b"))
-    one = evaluate(r, SUB, MockJudge()).model_dump()
-    two = evaluate(r, SUB, MockJudge()).model_dump()
+    skip_timing = {"meta": {"elapsed_ms"}}
+    one = evaluate(r, SUB, MockJudge()).model_dump(exclude=skip_timing)
+    two = evaluate(r, SUB, MockJudge()).model_dump(exclude=skip_timing)
     assert one == two
     assert "not a real judgement" in one["results"][0]["reason"]
     assert all(e["verified"] for res in one["results"] for e in res["evidence"])
@@ -171,3 +172,13 @@ def test_example_rubric_end_to_end() -> None:
     ev = evaluate(r, Submission(answer=(root / "sky.answer.txt").read_text()), MockJudge())
     assert ev.verdict is not Verdict.NOT_SCORED and ev.overall_display is not None
     assert [x.source for x in ev.results] == ["ai", "ai", "rule", "rule", "ai"]
+
+
+def test_a_zero_or_not_applicable_needs_no_quote() -> None:
+    from rubriq.models import CriterionResult
+
+    base = {"criterion_id": "x", "source": "ai"}
+    assert CriterionResult(score=0, **base).supported  # type: ignore[arg-type]
+    assert CriterionResult(score=None, **base).supported  # type: ignore[arg-type]
+    assert not CriterionResult(score=1, **base).supported  # type: ignore[arg-type]
+    assert not CriterionResult(score=4, **base).supported  # type: ignore[arg-type]
