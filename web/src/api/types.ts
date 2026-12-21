@@ -1,0 +1,117 @@
+/* Mirrors the API (docs/api.md). Keep in step with core/rubriq/models.py. */
+
+export type Kind = "binary" | "scale" | "rule";
+export type Verdict = "Excellent" | "Good" | "Needs work" | "Fail" | "Not scored" | "Incomplete";
+
+export type RuleSpec =
+  | { type: "word_count"; min_words: number; max_words: number | null }
+  | { type: "includes"; terms: string[]; mode: "all" | "any" }
+  | { type: "excludes"; terms: string[] }
+  | { type: "pattern"; pattern: string; must_match: boolean }
+  | { type: "json" };
+
+export interface Criterion {
+  id: string;
+  title: string;
+  description: string;
+  kind: Kind;
+  weight: number;
+  critical: boolean;
+  anchors: Record<string, string> | null;
+  rule: RuleSpec | null;
+}
+
+export interface Rubric {
+  name: string;
+  description: string;
+  criteria: Criterion[];
+}
+
+export interface Submission {
+  question: string;
+  answer: string;
+  reference: string;
+}
+
+export interface Evidence {
+  quote: string;
+  start: number | null;
+  end: number | null;
+  verified: boolean;
+  note: string;
+}
+
+export interface CriterionResult {
+  criterion_id: string;
+  score: number | null;
+  reason: string;
+  evidence: Evidence[];
+  source: "rule" | "ai" | "human";
+  runs: (number | null)[];
+  uncertain: boolean;
+  failed_runs: number;
+  error: string | null;
+  override: { score: number | null; note: string } | null;
+}
+
+export interface Meta {
+  judge: string;
+  model: string;
+  runs: number;
+  calls: number;
+  failed_calls: number;
+  prompt_tokens: number;
+  completion_tokens: number;
+  elapsed_ms: number;
+}
+
+export interface Evaluation {
+  rubric_name: string;
+  overall: number | null;
+  overall_display: number | null;
+  verdict: Verdict;
+  capped: boolean;
+  cap_causes: string[];
+  low_confidence: boolean;
+  uncertain_weight_share: number;
+  incomplete: boolean;
+  unscored: string[];
+  meta: Meta | null;
+  results: CriterionResult[];
+}
+
+export type ProviderId = "groq" | "openai-compatible" | "mock";
+
+export interface JudgeSpec {
+  provider: ProviderId;
+  model?: string | null;
+  base_url?: string | null;
+}
+
+export interface ScoreRequest {
+  rubric: Rubric;
+  submission: Submission;
+  runs: number;
+  judge: JudgeSpec;
+}
+
+export interface ProviderInfo {
+  id: ProviderId;
+  label: string;
+  needs_key: boolean;
+  default_model: string | null;
+  available: boolean;
+  note: string;
+}
+
+export interface ProvidersResponse {
+  providers: ProviderInfo[];
+  limits: {
+    max_runs: number;
+    max_criteria: number;
+    max_answer_chars: number;
+    compare_answers: [number, number];
+    max_body_kb: number;
+    max_calls: number;
+  };
+}

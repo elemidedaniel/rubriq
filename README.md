@@ -2,7 +2,7 @@
 
 Paste an AI answer and a rubric. Rubriq scores every criterion with a short reason and an exact quote from the answer, so you can check each judgement in seconds.
 
-**Status:** Phase 3 complete (scoring engine, command line, AI judge with injection defences, and the API: score, stream, compare). The web app is next. API reference: [docs/api.md](docs/api.md). Try it offline: `make demo`; with a key see [docs/judge.md](docs/judge.md). See [docs/build-track.md](docs/build-track.md).
+**Status:** Phase 4 complete (scoring engine, command line, AI judge with injection defences, the API, and the web app: rubric builder, answer editor, results with highlighted evidence). Templates, compare view and history are next. API reference: [docs/api.md](docs/api.md). Try it offline: `make demo`; with a key see [docs/judge.md](docs/judge.md). See [docs/build-track.md](docs/build-track.md).
 
 ## Why it is different
 - **Evidence you can check.** Every AI score must quote the answer, and the code verifies the quote is really there.
@@ -37,3 +37,10 @@ Run every check CI runs: `make check`.
 
 ## How we work
 Spec before code, one phase at a time, scope frozen per phase, a tag at the end of each phase. New ideas go in [BACKLOG.md](BACKLOG.md); real decisions go in [docs/decisions.md](docs/decisions.md).
+
+## Run the web app
+
+1. Put `GROQ_API_KEY=...` and `RUBRIQ_USE_SERVER_KEY=1` in `.env` (or paste a key in Settings).
+2. Terminal 1: `make api`
+3. Terminal 2: `cd web && npm ci` (first time, Node 22+), then `npm run dev`
+4. Open http://localhost:5173. The Demo judge works without any key.

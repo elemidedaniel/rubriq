@@ -8,7 +8,7 @@ The full plan was written as a document before any code. This file tracks progre
 | 1. Core engine | Models, scoring maths, rule checks, evidence verification, mock judge, command line | Done, tag `phase-1` |
 | 2. The AI judge | Providers, prompts, strict JSON, retries, consistency runs, injection defence | Done, tag `phase-2` |
 | 3. The API | Score, compare and health endpoints, streaming, errors, limits | Done, tag `phase-3` |
-| 4. Web app MVP | Workspace, rubric builder, answer editor, results with evidence highlights | |
+| 4. Web app MVP | Workspace, rubric builder, answer editor, results with evidence highlights | Done, tag `phase-4` |
 | 5. Real-life features | Templates, compare, override and agreement, history, import/export, rubric check, report | |
 | 6. Quality pass | Golden-set evaluation, accessibility, end-to-end tests, security review | |
 | 7. Ship | Docker, deployment, README with real numbers, demo video, v1.0 | |
