@@ -16,28 +16,39 @@ export function useScore() {
 
   useEffect(() => () => ctrl.current?.abort(), []);
 
-  const start = useCallback(async (request: ScoreRequest, key: string | null): Promise<boolean> => {
+  const start = useCallback(async (request: ScoreRequest, key: string | null): Promise<LastRun | null> => {
     ctrl.current?.abort();
     const c = new AbortController();
     ctrl.current = c;
     setRun({ status: "running", done: 0, total: request.rubric.criteria.length });
     try {
       const evaluation = await scoreStream(request, key, (p) => setRun({ status: "running", done: p.done, total: p.total }), c.signal);
-      if (c.signal.aborted) return false;
-      setLast({ request, evaluation });
+      if (c.signal.aborted) return null;
+      const finished = { request, evaluation };
+      setLast(finished);
       setRun({ status: "done" });
-      return true;
+      return finished;
     } catch (error) {
-      if (c.signal.aborted || (error instanceof DOMException && error.name === "AbortError")) return false;
+      if (c.signal.aborted || (error instanceof DOMException && error.name === "AbortError")) return null;
       setRun({ status: "error", error });
-      return false;
+      return null;
     }
   }, []);
+
+  /** Bring back an earlier result, for example from history. */
+  const restore = useCallback((request: ScoreRequest, evaluation: Evaluation) => {
+    ctrl.current?.abort();
+    setLast({ request, evaluation });
+    setRun({ status: "done" });
+  }, []);
+
+  /** Swap in a recalculated evaluation (after a person reviewed a score). */
+  const replace = useCallback((evaluation: Evaluation) => setLast((l) => (l ? { ...l, evaluation } : l)), []);
 
   const cancel = useCallback(() => {
     ctrl.current?.abort();
     setRun(last ? { status: "done" } : { status: "idle" });
   }, [last]);
 
-  return { run, last, start, cancel };
+  return { run, last, start, cancel, restore, replace };
 }

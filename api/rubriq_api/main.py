@@ -30,6 +30,7 @@ from rubriq.errors import (
 from rubriq.evaluate import MAX_RUNS, Cancelled, evaluate
 from rubriq.judge import Judge, close_judge
 from rubriq.models import Evaluation, Submission
+from rubriq.scoring import score_evaluation
 
 from .guards import Guard, RateLimiter, Slots, error_response
 from .providers import ApiError, build_judge, server_key
@@ -41,6 +42,7 @@ from .schemas import (
     Limits,
     ProviderInfo,
     ProvidersResponse,
+    RescoreRequest,
     ScoreRequest,
 )
 from .settings import Settings
@@ -155,6 +157,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return evaluate(body.rubric, body.submission, judge, body.runs)
         finally:
             finish(judge)
+
+    @app.post("/v1/rescore", response_model=Evaluation)
+    def rescore(body: RescoreRequest) -> Evaluation:
+        """No judge and no key: the same maths the scorer runs at the end of a request."""
+        ev = score_evaluation(body.rubric, body.results)
+        ev.meta = body.meta
+        return ev
 
     @app.post("/v1/compare", response_model=CompareResponse)
     def compare_answers(

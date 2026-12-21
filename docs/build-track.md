@@ -9,7 +9,7 @@ The full plan was written as a document before any code. This file tracks progre
 | 2. The AI judge | Providers, prompts, strict JSON, retries, consistency runs, injection defence | Done, tag `phase-2` |
 | 3. The API | Score, compare and health endpoints, streaming, errors, limits | Done, tag `phase-3` |
 | 4. Web app MVP | Workspace, rubric builder, answer editor, results with evidence highlights | Done, tag `phase-4` |
-| 5. Real-life features | Templates, compare, override and agreement, history, import/export, rubric check, report | |
+| 5. Real-life features | Templates, compare, override and agreement, history, import/export, rubric check, report | Done, tag `phase-5` |
 | 6. Quality pass | Golden-set evaluation, accessibility, end-to-end tests, security review | |
 | 7. Ship | Docker, deployment, README with real numbers, demo video, v1.0 | |
 
@@ -41,3 +41,15 @@ The full plan was written as a document before any code. This file tracks progre
 - [x] Core and API at 100% line coverage; ruff, mypy, full suite green
 - [x] Re-checked line by line; six real bugs reproduced and fixed (decision D29), including a live-server test that hanging up on a stream stops the run
 - [ ] **Your check:** one live `/v1/score` call through the API with your Groq key (command in the hand-off)
+
+## Phase 5 acceptance checks (spec: [features.md](features.md))
+- [x] Every template validates (unit test per template).
+- [x] Rubric check finds each listed problem and nothing on a clean rubric.
+- [x] Override changes the overall, the AI score stays visible, undo restores the exact number; agreement text is correct.
+- [x] History survives a reload (IndexedDB), opens a run back into the workspace, deletes and clears; blocked storage falls back to memory.
+- [x] Compare shows ranking and a criteria table for 2 to 4 answers; a tie shows no winner.
+- [x] Bad import files change nothing and say why; export then import returns the same rubric.
+- [x] Report is self-contained, escapes the answer, and prints on one column.
+- [x] Axe: 0 A/AA violations on templates, check, review form, history, compare and the report page, light and dark, desktop and phone.
+- [x] `make check` green; core and API coverage 100%.
+

@@ -195,6 +195,14 @@ class Meta(_Model):
     elapsed_ms: int = 0
 
 
+class Agreement(_Model):
+    """How often a person kept the AI's score, over the criteria the person reviewed."""
+
+    reviewed: int = 0
+    agreed: int = 0
+    share: float | None = None  # None until something has been reviewed
+
+
 class Evaluation(_Model):
     rubric_name: str
     overall: float | None
@@ -207,4 +215,5 @@ class Evaluation(_Model):
     incomplete: bool = False
     unscored: list[str] = Field(default_factory=list)
     meta: Meta | None = None
+    agreement: Agreement = Field(default_factory=Agreement)
     results: list[CriterionResult]

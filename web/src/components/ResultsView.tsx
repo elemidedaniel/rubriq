@@ -1,26 +1,14 @@
 import { explain } from "../api/client";
-import type { Criterion, CriterionResult, Evaluation } from "../api/types";
+import type { Criterion, Evaluation } from "../api/types";
 import { AlertIcon, CheckIcon, CrossIcon } from "./icons";
+import { ReviewControls } from "./ReviewControls";
 import { ScoreRing } from "./ScoreRing";
 import { Button, Tag } from "./ui";
 
-export type Outcome = "pass" | "fail" | "na" | "error";
+import { outcomeOf, scoreText, type Outcome } from "../state/outcome";
 
-export function outcomeOf(c: Criterion, r: CriterionResult): Outcome {
-  if (r.error && !r.override) return "error";
-  const s = r.override ? r.override.score : r.score;
-  if (s === null) return "na";
-  return (c.kind === "scale" ? s >= 3 : s === 1) ? "pass" : "fail";
-}
-
-export function scoreText(c: Criterion, r: CriterionResult): string {
-  const s = r.override ? r.override.score : r.score;
-  if (r.error && !r.override) return "Not scored";
-  if (s === null) return "Not applicable";
-  if (c.kind === "scale") return `${s} / 5`;
-  if (c.kind === "rule") return s === 1 ? "Pass" : "Fail";
-  return s === 1 ? "Yes" : "No";
-}
+export { outcomeOf, scoreText };
+export type { Outcome };
 
 const OUTCOME = {
   pass: { icon: <CheckIcon />, text: "text-pass", word: "Pass" },
@@ -45,6 +33,10 @@ export function ResultsView({
   onSettings,
   onExample,
   onRetry,
+  onReview,
+  onExport,
+  reviewing = false,
+  reviewError = null,
 }: {
   run: RunState;
   evaluation: Evaluation | null;
@@ -55,6 +47,10 @@ export function ResultsView({
   onSettings: () => void;
   onExample: () => void;
   onRetry: () => void;
+  onReview?: (id: string, override: { score: number | null; note: string } | null) => void;
+  onExport?: (kind: "html" | "md" | "json") => void;
+  reviewing?: boolean;
+  reviewError?: string | null;
 }) {
   if (run.status === "running") {
     const pct = run.total ? Math.round((run.done / run.total) * 100) : 0;
@@ -127,6 +123,30 @@ export function ResultsView({
         </div>
       </div>
 
+      {evaluation.agreement.reviewed > 0 && (
+        <p className="m-0 text-[0.875rem]" role="status">
+          You agreed with the AI on {evaluation.agreement.agreed} of {evaluation.agreement.reviewed} reviewed criteri{evaluation.agreement.reviewed === 1 ? "on" : "a"}.
+        </p>
+      )}
+      {reviewError && (
+        <p role="alert" className="m-0 rounded-md border border-fail/60 bg-surface-2 px-3 py-2 text-[0.8125rem]">
+          {reviewError}
+        </p>
+      )}
+      {onExport && (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Share this result">
+          <Button size="sm" onClick={() => onExport("html")}>
+            Download report
+          </Button>
+          <Button size="sm" onClick={() => onExport("md")}>
+            Copy as Markdown
+          </Button>
+          <Button size="sm" onClick={() => onExport("json")}>
+            Export JSON
+          </Button>
+        </div>
+      )}
+
       {(evaluation.cap_causes.length > 0 || evaluation.incomplete || evaluation.low_confidence) && (
         <ul className="m-0 flex list-none flex-col gap-2 p-0 text-[0.875rem]">
           {evaluation.cap_causes.length > 0 && (
@@ -169,7 +189,7 @@ export function ResultsView({
                 <Tag>Weight {c.weight}</Tag>
                 {c.critical && <Tag tone="fail">Critical</Tag>}
                 {r.uncertain && <Tag tone="warn">Unsure</Tag>}
-                {r.override && <Tag>Changed by you</Tag>}
+                {r.override && (r.override.score === r.score ? <Tag tone="pass">Reviewed</Tag> : <Tag>Changed by you</Tag>)}
                 {unchecked && <Tag tone="warn">No checked evidence</Tag>}
                 {r.source === "rule" && <Tag>Checked by code</Tag>}
               </div>
@@ -185,6 +205,8 @@ export function ResultsView({
                   ))}
                 </ul>
               )}
+              {r.override?.note && <p className="m-0 text-[0.875rem] text-muted">Your note: {r.override.note}</p>}
+              {onReview && <ReviewControls key={`${r.criterion_id}-${r.override?.score ?? "x"}-${r.override?.note ?? ""}`} criterion={c} result={r} busy={reviewing} onReview={(o) => onReview(r.criterion_id, o)} />}
               {showEvidence && r.evidence.some((e) => e.verified) && (
                 <div>
                   <Button size="sm" variant="ghost" onClick={() => onShow(r.criterion_id)}>

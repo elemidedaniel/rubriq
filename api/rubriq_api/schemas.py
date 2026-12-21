@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from rubriq.compare import Comparison
-from rubriq.models import Evaluation, Kind, Rubric, Submission
+from rubriq.models import CriterionResult, Evaluation, Kind, Meta, Rubric, Submission
 
 MAX_CALLS = 300  # judge calls one request may cause (criteria judged x runs x answers)
 
@@ -64,6 +64,14 @@ class CompareRequest(_Req):
             raise ValueError("answer labels must be unique")
         _check_calls(self.rubric, self.runs, len(self.answers))
         return self
+
+
+class RescoreRequest(_Req):
+    """Recalculate a finished result, for example after a person changed some scores."""
+
+    rubric: Rubric
+    results: list[CriterionResult] = Field(max_length=30)
+    meta: Meta | None = None
 
 
 class LabelledEvaluation(BaseModel):

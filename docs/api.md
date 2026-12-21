@@ -36,3 +36,12 @@ Stateless. Nothing is stored; the AI key travels with each request and is never 
 
 **Streaming:** closing the connection stops criteria that have not started (checked on a real server: after a hang-up, no further upstream calls start and the run slot is handed back). A call already in flight finishes.
 **Compare ranking:** by unrounded overall. Equal scores share a rank (tie, no winner). Incomplete results are listed but not ranked.
+
+## POST /v1/rescore
+
+Recalculates a finished result. No judge, no key, nothing stored. Use it after a person changes scores (overrides), so the maths stays in one place.
+
+Request: `{ "rubric": {...}, "results": [CriterionResult, ...], "meta": {...} }` (`meta` is optional and is passed back unchanged).
+Response: an `Evaluation`. Results must match the rubric one to one and each effective score must be valid for its kind, or the answer is `422 invalid_request`.
+
+`Evaluation.agreement` is `{ "reviewed": n, "agreed": n, "share": 0..1 | null }`. See "Human override" in [scoring.md](scoring.md).

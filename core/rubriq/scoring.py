@@ -7,7 +7,7 @@ import math
 from fractions import Fraction
 
 from .errors import ScoringError
-from .models import Criterion, CriterionResult, Evaluation, Kind, Rubric, Verdict
+from .models import Agreement, Criterion, CriterionResult, Evaluation, Kind, Rubric, Verdict
 
 CRITICAL_CAP = Fraction(40)
 LOW_CONFIDENCE_SHARE = Fraction(3, 10)
@@ -41,6 +41,29 @@ def _verdict(overall: Fraction, rubric: Rubric) -> Verdict:
     return Verdict.FAIL
 
 
+def agreement(rubric: Rubric, results: list[CriterionResult]) -> Agreement:
+    """Of the criteria a person reviewed, the share where the person kept the AI's score.
+    A scale score within 1 point counts as kept; other kinds must match exactly. A criterion the
+    AI never scored cannot be agreed with."""
+    kinds = {c.id: c.kind for c in rubric.criteria}
+    reviewed = agreed = 0
+    for r in results:
+        if r.override is None:
+            continue
+        reviewed += 1
+        mine, ai = r.override.score, r.score
+        if mine is None or ai is None:
+            same = mine is None and ai is None and r.error is None
+        elif kinds[r.criterion_id] is Kind.SCALE:
+            same = abs(mine - ai) <= 1
+        else:
+            same = mine == ai
+        agreed += same
+    return Agreement(
+        reviewed=reviewed, agreed=agreed, share=agreed / reviewed if reviewed else None
+    )
+
+
 def score_evaluation(rubric: Rubric, results: list[CriterionResult]) -> Evaluation:
     by_id = {r.criterion_id: r for r in results}
     if len(by_id) != len(results):
@@ -66,6 +89,7 @@ def score_evaluation(rubric: Rubric, results: list[CriterionResult]) -> Evaluati
             rubric_name=rubric.name, overall=None, overall_display=None,
             verdict=Verdict.INCOMPLETE if unscored else Verdict.NOT_SCORED,
             capped=False, incomplete=bool(unscored), unscored=unscored, results=ordered,
+            agreement=agreement(rubric, ordered),
         )  # fmt: skip
 
     total = sum(c.weight for c, _, _ in scored)
@@ -95,5 +119,6 @@ def score_evaluation(rubric: Rubric, results: list[CriterionResult]) -> Evaluati
         uncertain_weight_share=float(share),
         incomplete=bool(unscored),
         unscored=unscored,
+        agreement=agreement(rubric, ordered),
         results=ordered,
     )

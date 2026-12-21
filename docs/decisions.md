@@ -57,3 +57,11 @@ One short entry per real decision. Newest at the bottom. Format: what, why, what
 - **D31. Criterion ids come from titles.** The builder never shows an id; it is made from the title and kept unique, so users only type titles.
 - **D32. The key stays in the tab.** The key is kept in session storage and only written to local storage if "Remember on this device" is on. It is sent only in the `X-Judge-Key` header.
 - **D33. Results are drawn from the scored snapshot.** The answer and rubric used for a run are kept with its result, so evidence offsets always match the text shown. Editing afterwards marks the result as out of date instead of changing it.
+- **D34. Rescoring is a server call, not a second copy of the maths.** A person's override is applied by `POST /v1/rescore`, which runs the same function the scorer ends with. It needs no key and stores nothing, so D2 and D20 still hold. Agreement is computed there too.
+- **D35. "Agree" is a real review.** Agreeing saves an override equal to the AI score, so "reviewed" and "agreed" are separate facts. Undo removes the override and the original overall comes back exactly.
+- **D36. The rubric check is advice, offline, and never blocks scoring.** Plain rules in the browser (too few or too many criteria, one criterion holding over half the weight, two-in-one titles, vague titles, missing descriptions, near-duplicates, missing critical). No AI call, so it is free, instant and the same every time.
+- **D37. History is IndexedDB with a memory fallback.** 200 runs, oldest dropped. If the browser blocks storage the app still scores and says history is off. Backups are one JSON file and merge by id. The key is never part of a saved run.
+- **D38. Compare is one request, 2 to 4 answers, 1 or 3 runs.** No streaming (D26 covers single scores). The ranking and tie rules are D27. Answers are kept in the draft so a reload does not lose them.
+- **D39. Imports are all-or-nothing.** A rubric or backup file is parsed and checked first; if anything is wrong nothing changes and the message says what. Files over 2 MB are refused.
+- **D40. Stale detection ignores criterion ids.** Templates and imported rubrics have their own ids, while the builder makes ids from titles (D31). Comparing everything except ids stops an unchanged rubric being called out of date.
+

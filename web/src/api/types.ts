@@ -65,6 +65,12 @@ export interface Meta {
   elapsed_ms: number;
 }
 
+export interface Agreement {
+  reviewed: number;
+  agreed: number;
+  share: number | null;
+}
+
 export interface Evaluation {
   rubric_name: string;
   overall: number | null;
@@ -77,6 +83,7 @@ export interface Evaluation {
   incomplete: boolean;
   unscored: string[];
   meta: Meta | null;
+  agreement: Agreement;
   results: CriterionResult[];
 }
 
@@ -114,4 +121,47 @@ export interface ProvidersResponse {
     max_body_kb: number;
     max_calls: number;
   };
+}
+
+export interface RescoreRequest {
+  rubric: Rubric;
+  results: CriterionResult[];
+  meta?: Meta | null;
+}
+
+export interface CompareRequest {
+  rubric: Rubric;
+  question: string;
+  reference: string;
+  answers: { label: string; answer: string }[];
+  runs: number;
+  judge: JudgeSpec;
+}
+
+export interface RankEntry {
+  label: string;
+  rank: number | null;
+  overall_display: number | null;
+  verdict: Verdict;
+}
+
+export interface CompareRow {
+  criterion_id: string;
+  title: string;
+  scores: Record<string, number | null>;
+  best: string[];
+}
+
+export interface Comparison {
+  ranking: RankEntry[];
+  winner: string | null;
+  tie: boolean;
+  margin: number | null;
+  note: string;
+  criteria: CompareRow[];
+}
+
+export interface CompareResponse {
+  comparison: Comparison;
+  evaluations: { label: string; evaluation: Evaluation }[];
 }

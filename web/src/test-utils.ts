@@ -47,6 +47,7 @@ export const evaluation = (results: CriterionResult[], over: Partial<Evaluation>
   incomplete: false,
   unscored: [],
   meta: { judge: "groq / m", model: "m", runs: 1, calls: 1, failed_calls: 0, prompt_tokens: 100, completion_tokens: 20, elapsed_ms: 1500 },
+  agreement: { reviewed: 0, agreed: 0, share: null },
   results,
   ...over,
 });

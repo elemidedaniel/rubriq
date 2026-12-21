@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import type { ProviderId, ProvidersResponse } from "../api/types";
 import type { Settings } from "../state/storage";
+import { Modal } from "./Modal";
 import { Button, Field, inputCls } from "./ui";
 
 const BLURB: Record<ProviderId, string> = {
@@ -126,36 +127,9 @@ export function SettingsDialog({
   onSave: (s: Settings, key: string) => void;
   onClose: () => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const title = useId();
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) {
-      if (typeof d.showModal === "function") d.showModal();
-      else d.setAttribute("open", "");
-    } else if (!open && d.open) {
-      if (typeof d.close === "function") d.close();
-      else d.removeAttribute("open");
-    }
-  }, [open]);
-
   return (
-    <dialog
-      ref={ref}
-      aria-labelledby={title}
-      onClose={onClose}
-      onClick={(e) => {
-        if (e.target === ref.current) onClose();
-      }}
-      className="m-auto w-[min(32rem,calc(100vw-2rem))] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-lg border border-line bg-surface p-0 text-ink shadow-card backdrop:bg-black/50"
-    >
-      <div className="p-5 sm:p-6">
-        <h2 id={title} className="m-0 mb-4 text-[1.125rem] font-semibold">
-          Settings
-        </h2>
-        {open && <Form providers={providers} settings={settings} apiKey={apiKey} notice={notice} onSave={onSave} onCancel={onClose} />}
-      </div>
-    </dialog>
+    <Modal open={open} title="Settings" onClose={onClose}>
+      <Form providers={providers} settings={settings} apiKey={apiKey} notice={notice} onSave={onSave} onCancel={onClose} />
+    </Modal>
   );
 }

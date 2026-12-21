@@ -19,4 +19,4 @@ One workspace. Desktop: three panels side by side (Rubric, Answer, Results). Pho
 7. Accessibility: WCAG AA contrast (tokens), labelled controls, live region for progress and results, no colour-only meaning.
 
 ## Not in Phase 4 (Phase 5)
-Templates library, compare view, human override, history, import and export, rubric check, report.
+Templates library, compare view, human override, history, import and export, rubric check, report. These are built in Phase 5 and specified in [features.md](features.md).

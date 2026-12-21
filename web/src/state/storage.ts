@@ -25,15 +25,32 @@ function write(store: Storage | undefined, name: string, value: string | null): 
 const local = (): Storage | undefined => (typeof localStorage === "undefined" ? undefined : localStorage);
 const session = (): Storage | undefined => (typeof sessionStorage === "undefined" ? undefined : sessionStorage);
 
+export interface Candidate {
+  label: string;
+  answer: string;
+}
+
 export interface Work {
   rubric: DraftRubric;
   question: string;
   answer: string;
   reference: string;
   runs: number;
+  candidates: Candidate[];
 }
 
-export const emptyWork = (): Work => ({ rubric: emptyDraft(), question: "", answer: "", reference: "", runs: 3 });
+export const emptyCandidates = (): Candidate[] => [
+  { label: "A", answer: "" },
+  { label: "B", answer: "" },
+];
+
+export const emptyWork = (): Work => ({ rubric: emptyDraft(), question: "", answer: "", reference: "", runs: 3, candidates: emptyCandidates() });
+
+function readCandidates(v: unknown): Candidate[] {
+  if (!Array.isArray(v) || v.length < 2 || v.length > 4) return emptyCandidates();
+  const ok = v.every((c) => typeof c === "object" && c !== null && typeof (c as Candidate).label === "string" && typeof (c as Candidate).answer === "string");
+  return ok ? (v as Candidate[]) : emptyCandidates();
+}
 
 export function loadWork(): Work {
   const raw = read(local(), WORK);
@@ -47,6 +64,7 @@ export function loadWork(): Work {
       answer: typeof w.answer === "string" ? w.answer : "",
       reference: typeof w.reference === "string" ? w.reference : "",
       runs: [1, 3, 5].includes(Number(w.runs)) ? Number(w.runs) : 3,
+      candidates: readCandidates(w.candidates),
     };
   } catch {
     return emptyWork();

@@ -1,5 +1,5 @@
 import { parseSse } from "./sse";
-import type { Evaluation, ProvidersResponse, ScoreRequest } from "./types";
+import type { CompareRequest, CompareResponse, Evaluation, ProvidersResponse, RescoreRequest, ScoreRequest } from "./types";
 
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? "";
 
@@ -37,6 +37,30 @@ export async function getProviders(signal?: AbortSignal): Promise<ProvidersRespo
   if (!res.ok) throw await failure(res);
   return (await res.json()) as ProvidersResponse;
 }
+
+async function postJson<T>(path: string, body: unknown, key: string | null, signal?: AbortSignal): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(key ? { "X-Judge-Key": key } : {}) },
+      body: JSON.stringify(body),
+      signal,
+    });
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "AbortError") throw e;
+    throw NETWORK;
+  }
+  if (!res.ok) throw await failure(res);
+  return (await res.json()) as T;
+}
+
+/** Recalculate a finished result after a person changed scores. Free: no judge, no key. */
+export const rescore = (body: RescoreRequest, signal?: AbortSignal): Promise<Evaluation> => postJson("/v1/rescore", body, null, signal);
+
+/** Score two to four answers to the same question under one rubric. */
+export const compareAnswers = (body: CompareRequest, key: string | null, signal?: AbortSignal): Promise<CompareResponse> =>
+  postJson("/v1/compare", body, key, signal);
 
 export interface Progress {
   done: number;
