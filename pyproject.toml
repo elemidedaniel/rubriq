@@ -13,13 +13,14 @@ addopts = "-q"
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-src = ["core", "api", "tests"]
+src = ["core", "api", "tests", "e2e"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "C4"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["E501"]
+"e2e/**" = ["E501"]  # long lines of JavaScript run inside the browser
 
 [tool.coverage.run]
 source = ["core/rubriq", "api/rubriq_api"]

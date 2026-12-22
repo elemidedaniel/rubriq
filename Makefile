@@ -1,4 +1,4 @@
-.PHONY: check py web api
+.PHONY: check py web api e2e golden
 check: py web          ## everything CI runs
 
 py:
@@ -9,6 +9,12 @@ py:
 
 web:
 	cd web && npm run lint && npm run typecheck && npm test && npm run build
+
+e2e:                   ## real-browser tests and accessibility (needs: pip install playwright && playwright install chromium)
+	python3 -m pytest e2e -p no:cacheprovider
+
+golden:                ## live golden-set run with your Groq key (spends a few thousand tokens)
+	python3 evals/golden/run.py
 
 api:
 	PYTHONPATH=core uvicorn rubriq_api.main:app --reload --app-dir api --reload-dir api --reload-dir core $(if $(wildcard .env),--env-file .env)

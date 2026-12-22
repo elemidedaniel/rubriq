@@ -17,12 +17,21 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from .providers import ApiError
 from .settings import Settings
 
+# On every reply: no content sniffing, nothing cached (answers and scores can be private), and the
+# address of this API is not leaked to whatever a result page links to.
+SAFE_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "Cache-Control": "no-store",
+    "Referrer-Policy": "no-referrer",
+}
+
 
 def error_response(
     status: int, code: str, message: str, rid: str, headers: dict[str, str] | None = None
 ) -> JSONResponse:
     body = {"error": {"code": code, "message": message, "request_id": rid}}
-    return JSONResponse(body, status_code=status, headers={"X-Request-ID": rid, **(headers or {})})
+    sent = {**SAFE_HEADERS, "X-Request-ID": rid, **(headers or {})}
+    return JSONResponse(body, status_code=status, headers=sent)
 
 
 class RateLimiter:
@@ -109,7 +118,10 @@ class Guard:
             nonlocal started
             if message["type"] == "http.response.start":
                 started = True
-                MutableHeaders(scope=message).setdefault("X-Request-ID", rid)
+                out = MutableHeaders(scope=message)
+                out.setdefault("X-Request-ID", rid)
+                for name, value in SAFE_HEADERS.items():
+                    out.setdefault(name, value)
             await send(message)
 
         try:

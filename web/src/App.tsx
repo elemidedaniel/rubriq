@@ -339,7 +339,8 @@ export default function App() {
         </div>
       </header>
 
-      <div role="tablist" aria-label="Workspace sections" className="mb-3 flex gap-1 rounded-md border border-line bg-surface p-1 lg:hidden">
+      <div role="region" aria-label="Workspace" className="lg:hidden">
+        <div role="tablist" aria-label="Workspace sections" className="mb-3 flex gap-1 rounded-md border border-line bg-surface p-1">
         {tabsFor(mode).map((t) => (
           <button
             key={t.value}
@@ -354,6 +355,7 @@ export default function App() {
             {t.label}
           </button>
         ))}
+        </div>
       </div>
 
       <main className="grid flex-1 items-start gap-4 pb-28 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1.1fr)] lg:pb-10">
@@ -445,7 +447,7 @@ export default function App() {
         </div>
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur lg:hidden">
+      <div role="region" aria-label="Score" className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-3">
           <span className="text-[0.8125rem] text-muted">{PROVIDER_NAME[settings.provider]}</span>
           {scoreButton}

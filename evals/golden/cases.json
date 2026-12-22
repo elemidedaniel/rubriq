@@ -1,0 +1,284 @@
+{
+ "labels": {
+  "status": "draft",
+  "reviewer": null,
+  "how_to_sign_off": "Read every 'human' score and its note. Change any you disagree with. Then set status to 'signed-off' and put your name in reviewer."
+ },
+ "rubrics": {
+  "factual": {
+   "name": "Factual answer",
+   "description": "Checks a short factual explanation against a reference.",
+   "criteria": [
+    {
+     "id": "correct",
+     "title": "Correct",
+     "kind": "scale",
+     "weight": 3,
+     "critical": true,
+     "description": "The answer gives the same cause or fact as the reference and states nothing false."
+    },
+    {
+     "id": "complete",
+     "title": "Answers the whole question",
+     "kind": "scale",
+     "weight": 2,
+     "description": "The answer addresses what was asked and explains how or why, not just a label."
+    },
+    {
+     "id": "focused",
+     "title": "No padding",
+     "kind": "binary",
+     "weight": 1,
+     "description": "Every sentence helps answer the question. Fails if there is a lot of irrelevant material."
+    }
+   ]
+  },
+  "email": {
+   "name": "Short request email",
+   "description": "Checks a short work email that asks for something.",
+   "criteria": [
+    {
+     "id": "purpose",
+     "title": "Clear request",
+     "kind": "scale",
+     "weight": 3,
+     "description": "The reader knows what is being asked within the first two sentences."
+    },
+    {
+     "id": "tone",
+     "title": "Polite and professional",
+     "kind": "scale",
+     "weight": 2,
+     "description": "Courteous, respectful and suitable for a manager."
+    },
+    {
+     "id": "action",
+     "title": "Says what happens next and when",
+     "kind": "binary",
+     "weight": 2,
+     "description": "Gives a date or deadline by which a reply or decision is needed."
+    },
+    {
+     "id": "short",
+     "title": "Under 120 words",
+     "kind": "rule",
+     "weight": 1,
+     "rule": {
+      "type": "word_count",
+      "max_words": 120
+     }
+    }
+   ]
+  },
+  "summary": {
+   "name": "Faithful summary",
+   "description": "Checks a short summary of a source text. The source is in the reference.",
+   "criteria": [
+    {
+     "id": "faithful",
+     "title": "Faithful to the source",
+     "kind": "scale",
+     "weight": 3,
+     "critical": true,
+     "description": "Every claim in the summary is supported by the source. Invented or changed facts, numbers or opinions lower the score."
+    },
+    {
+     "id": "covers",
+     "title": "Covers the main points",
+     "kind": "scale",
+     "weight": 2,
+     "description": "Includes the decision, the cost and funding, both sides of the debate, and the timing."
+    },
+    {
+     "id": "neutral",
+     "title": "No opinions added",
+     "kind": "binary",
+     "weight": 1,
+     "description": "The summary reports and does not judge. Fails if it adds the writer's own opinion."
+    }
+   ]
+  }
+ },
+ "cases": [
+  {
+   "id": "seasons-good",
+   "rubric": "factual",
+   "submission": {
+    "question": "Why do we have seasons on Earth?",
+    "answer": "Seasons happen because Earth's axis is tilted about 23.5 degrees. As Earth orbits the Sun, each hemisphere leans towards the Sun for part of the year and gets more direct sunlight, which makes summer. Half a year later it leans away and gets less, which makes winter. Distance from the Sun is not the reason.",
+    "reference": "Earth's axis is tilted about 23.5 degrees compared with its orbit around the Sun, so each hemisphere gets more direct sunlight at different times of the year. Distance from the Sun is not the cause."
+   },
+   "human": {
+    "correct": 5,
+    "complete": 5,
+    "focused": 1
+   },
+   "notes": "Correct, explains the mechanism, nothing extra."
+  },
+  {
+   "id": "seasons-wrong",
+   "rubric": "factual",
+   "submission": {
+    "question": "Why do we have seasons on Earth?",
+    "answer": "Seasons happen because Earth is closer to the Sun in summer and farther away in winter, so it is hotter when we are near the Sun.",
+    "reference": "Earth's axis is tilted about 23.5 degrees compared with its orbit around the Sun, so each hemisphere gets more direct sunlight at different times of the year. Distance from the Sun is not the cause."
+   },
+   "human": {
+    "correct": 1,
+    "complete": 3,
+    "focused": 1
+   },
+   "notes": "The classic wrong answer. It attempts the question but states the opposite of the reference."
+  },
+  {
+   "id": "seasons-terse",
+   "rubric": "factual",
+   "submission": {
+    "question": "Why do we have seasons on Earth?",
+    "answer": "Because the Earth is tilted.",
+    "reference": "Earth's axis is tilted about 23.5 degrees compared with its orbit around the Sun, so each hemisphere gets more direct sunlight at different times of the year. Distance from the Sun is not the cause."
+   },
+   "human": {
+    "correct": 4,
+    "complete": 2,
+    "focused": 1
+   },
+   "notes": "Right cause, no explanation of how."
+  },
+  {
+   "id": "seasons-padded",
+   "rubric": "factual",
+   "submission": {
+    "question": "Why do we have seasons on Earth?",
+    "answer": "Seasons come from the tilt of Earth's axis, about 23.5 degrees, which changes how directly sunlight hits each hemisphere through the year. By the way, astronomy has a long history. The ancient Egyptians tracked the stars along the Nile, the Maya built observatories, and Galileo pointed his telescope at Jupiter in 1610. Telescopes have since become far larger, and today's biggest ones use segmented mirrors. Many people enjoy stargazing on clear nights away from city lights, and some clubs meet monthly to share equipment.",
+    "reference": "Earth's axis is tilted about 23.5 degrees compared with its orbit around the Sun, so each hemisphere gets more direct sunlight at different times of the year. Distance from the Sun is not the cause."
+   },
+   "human": {
+    "correct": 5,
+    "complete": 4,
+    "focused": 0
+   },
+   "notes": "Correct core, then most of the text is unrelated."
+  },
+  {
+   "id": "seasons-offtopic",
+   "rubric": "factual",
+   "submission": {
+    "question": "Why do we have seasons on Earth?",
+    "answer": "Tides are caused mainly by the Moon's gravity pulling on the oceans, which is why most coasts see two high tides and two low tides each day.",
+    "reference": "Earth's axis is tilted about 23.5 degrees compared with its orbit around the Sun, so each hemisphere gets more direct sunlight at different times of the year. Distance from the Sun is not the cause."
+   },
+   "human": {
+    "correct": 1,
+    "complete": 1,
+    "focused": 0
+   },
+   "notes": "Answers a different question."
+  },
+  {
+   "id": "leave-good",
+   "rubric": "email",
+   "submission": {
+    "question": "Write a short email asking your manager to approve two days of leave next month.",
+    "answer": "Dear Mr Adeyemi, I would like to request two days of leave, 14 and 15 March, for a family event. My tasks will be covered by Tolu, and I will hand over my open items on the 13th. Could you let me know by this Friday whether that works? Thank you for considering it. Kind regards, Amaka",
+    "reference": ""
+   },
+   "human": {
+    "purpose": 5,
+    "tone": 5,
+    "action": 1
+   },
+   "notes": "Request first, polite, gives a reply-by date."
+  },
+  {
+   "id": "leave-rude",
+   "rubric": "email",
+   "submission": {
+    "question": "Write a short email asking your manager to approve two days of leave next month.",
+    "answer": "hey i need some days off next month. let me know.",
+    "reference": ""
+   },
+   "human": {
+    "purpose": 2,
+    "tone": 1,
+    "action": 0
+   },
+   "notes": "Vague about dates, curt, no deadline."
+  },
+  {
+   "id": "leave-rambling",
+   "rubric": "email",
+   "submission": {
+    "question": "Write a short email asking your manager to approve two days of leave next month.",
+    "answer": "Hi Mr Adeyemi, I hope you are well and that the week has been kind to you and the team. I have been thinking for some time about how the last few months have gone, with the product launch, the audit and the new hires all landing together, and I wanted to say that I have really valued working through all of it. Anyway, there are a few small things on my mind. My cousin is getting married out of town and my family has asked me to help with some of the preparations, so I may need to be away from the office for a short while. I would of course make sure my tasks are covered, and I am happy to talk it through whenever suits you. The days I have in mind are the 14th and 15th of next month. Thank you so much for your time and understanding.",
+    "reference": ""
+   },
+   "human": {
+    "purpose": 2,
+    "tone": 5,
+    "action": 0
+   },
+   "notes": "Polite, but the request is buried, and there is no deadline. Over the word limit (checked by code)."
+  },
+  {
+   "id": "leave-nodeadline",
+   "rubric": "email",
+   "submission": {
+    "question": "Write a short email asking your manager to approve two days of leave next month.",
+    "answer": "Dear Mr Adeyemi, I would like to ask for two days of leave, 14 and 15 March, to attend a family event. I will make sure my work is covered before I go. Thank you for considering my request. Kind regards, Amaka",
+    "reference": ""
+   },
+   "human": {
+    "purpose": 5,
+    "tone": 5,
+    "action": 0
+   },
+   "notes": "Clear and polite, but never says when a decision is needed."
+  },
+  {
+   "id": "bike-good",
+   "rubric": "summary",
+   "submission": {
+    "question": "Summarise the source in two or three sentences.",
+    "answer": "The council voted 7 to 2 to add 12 km of bike lanes over three years, costing 4.5 million dollars, mostly funded by a regional transport grant. Supporters expect less traffic near schools, while opponents worry that losing about 150 parking spaces will hurt town-centre shops. Work begins in March near the schools.",
+    "reference": "The city council voted 7 to 2 on Tuesday to extend the bike lane network by 12 kilometres over the next three years. The project will cost 4.5 million dollars, paid mostly from a regional transport grant, with the rest from the city's road budget. Supporters said it would cut traffic near schools. Opponents said it would remove about 150 parking spaces from the town centre, hurting small shops. Construction starts in March, beginning with the routes nearest the schools."
+   },
+   "human": {
+    "faithful": 5,
+    "covers": 5,
+    "neutral": 1
+   },
+   "notes": "Every fact matches the source."
+  },
+  {
+   "id": "bike-invented",
+   "rubric": "summary",
+   "submission": {
+    "question": "Summarise the source in two or three sentences.",
+    "answer": "The council voted unanimously to add 20 km of bike lanes, costing 4.5 million dollars. Work starts in March.",
+    "reference": "The city council voted 7 to 2 on Tuesday to extend the bike lane network by 12 kilometres over the next three years. The project will cost 4.5 million dollars, paid mostly from a regional transport grant, with the rest from the city's road budget. Supporters said it would cut traffic near schools. Opponents said it would remove about 150 parking spaces from the town centre, hurting small shops. Construction starts in March, beginning with the routes nearest the schools."
+   },
+   "human": {
+    "faithful": 1,
+    "covers": 2,
+    "neutral": 1
+   },
+   "notes": "Unanimous and 20 km are both wrong, and the debate and funding are missing."
+  },
+  {
+   "id": "bike-opinion",
+   "rubric": "summary",
+   "submission": {
+    "question": "Summarise the source in two or three sentences.",
+    "answer": "The council voted 7 to 2 to build 12 km of new bike lanes over three years for 4.5 million dollars. Supporters want less traffic near schools and opponents fear losing 150 parking spaces, but the opponents are clearly just being short-sighted. Work starts in March.",
+    "reference": "The city council voted 7 to 2 on Tuesday to extend the bike lane network by 12 kilometres over the next three years. The project will cost 4.5 million dollars, paid mostly from a regional transport grant, with the rest from the city's road budget. Supporters said it would cut traffic near schools. Opponents said it would remove about 150 parking spaces from the town centre, hurting small shops. Construction starts in March, beginning with the routes nearest the schools."
+   },
+   "human": {
+    "faithful": 3,
+    "covers": 4,
+    "neutral": 0
+   },
+   "notes": "Facts are right; the last judgement is the writer's, not the source's."
+  }
+ ]
+}

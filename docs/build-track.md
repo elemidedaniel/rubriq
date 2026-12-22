@@ -10,7 +10,7 @@ The full plan was written as a document before any code. This file tracks progre
 | 3. The API | Score, compare and health endpoints, streaming, errors, limits | Done, tag `phase-3` |
 | 4. Web app MVP | Workspace, rubric builder, answer editor, results with evidence highlights | Done, tag `phase-4` |
 | 5. Real-life features | Templates, compare, override and agreement, history, import/export, rubric check, report | Done, tag `phase-5` |
-| 6. Quality pass | Golden-set evaluation, accessibility, end-to-end tests, security review | |
+| 6. Quality pass | Golden-set evaluation, accessibility, end-to-end tests, security review | Built, tag `phase-6`; your live golden run and screen-reader pass remain |
 | 7. Ship | Docker, deployment, README with real numbers, demo video, v1.0 | |
 
 ## Phase 0 acceptance checks
@@ -53,3 +53,12 @@ The full plan was written as a document before any code. This file tracks progre
 - [x] Axe: 0 A/AA violations on templates, check, review form, history, compare and the report page, light and dark, desktop and phone.
 - [x] `make check` green; core and API coverage 100%.
 
+## Phase 6 acceptance checks (see [golden.md](golden.md), [security.md](security.md), [accessibility.md](accessibility.md))
+- [x] Golden harness: a judge that copies the labels meets every bar; generous, harsh, forging and failing judges are caught; the demo judge fails (tests, 100% coverage).
+- [x] 12 labelled cases across three rubrics, valid and covering scale, yes/no and rule criteria.
+- [x] Security review: two real findings fixed (safe headers, internal-address provider URLs), each with tests; known limits written down.
+- [x] End-to-end: 12 browser journeys pass (score, evidence, review and undo, history after reload, templates, rubric check, compare, export and import, bad import, report, missing key, server down).
+- [x] Accessibility: axe finds 0 violations on 10 screens x 2 themes x 2 sizes; keyboard, focus, reflow at 320 px, text spacing, target size and reduced motion pass. One real finding fixed (landmarks on phones).
+- [x] `make check` green (333 Python tests at 100% coverage, 126 web tests, lint, types, build); `make e2e` green.
+- [ ] **Your check:** `python evals/golden/run.py` with your Groq key, after reading and signing off the labels (docs/golden.md).
+- [ ] **Your check:** a 20-minute screen-reader pass (docs/accessibility.md).
