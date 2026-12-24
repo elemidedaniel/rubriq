@@ -7,7 +7,7 @@ requires-python = ">=3.12"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["core", "api"]
+pythonpath = ["core", "api", "."]
 addopts = "-q"
 
 [tool.ruff]
