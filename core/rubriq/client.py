@@ -83,7 +83,9 @@ class ChatClient:
                 if code == 429 or code >= 500:
                     last = "rate limited" if code == 429 else f"provider error {code}"
                     with contextlib.suppress(ValueError):
-                        wait = min(float(resp.headers.get("retry-after", wait)), MAX_RETRY_WAIT)
+                        asked = float(resp.headers.get("retry-after", wait))
+                        if asked >= 0:  # a negative or "nan" value would crash the sleep
+                            wait = min(asked, MAX_RETRY_WAIT)
                     if attempt == self._retries:
                         err = JudgeRateLimitError if code == 429 else JudgeUnavailableError
                         raise err(f"the provider kept failing ({last})")
@@ -102,7 +104,11 @@ class ChatClient:
             "response_format": {"type": "json_object"},
         }
         resp = self._post(body)
-        if resp.status_code in (400, 422) and "response_format" in resp.text:
+        # "json_validate_failed" is Groq's reply when the model fails to produce JSON in JSON
+        # mode. Ask again without it; the reply is still parsed strictly.
+        if resp.status_code in (400, 422) and (
+            "response_format" in resp.text or "json_validate_failed" in resp.text
+        ):
             body.pop("response_format")  # some servers do not support JSON mode
             resp = self._post(body)
         if resp.status_code != 200:
@@ -116,13 +122,11 @@ class ChatClient:
             usage = data.get("usage") or {}
             if not isinstance(text, str):
                 raise TypeError
-        except (ValueError, KeyError, IndexError, TypeError) as exc:
+            prompt_tokens = int(usage.get("prompt_tokens", 0) or 0)
+            completion_tokens = int(usage.get("completion_tokens", 0) or 0)
+        except (ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
             raise JudgeUnavailableError("the provider sent an unexpected reply") from exc
-        return Completion(
-            text,
-            int(usage.get("prompt_tokens", 0) or 0),
-            int(usage.get("completion_tokens", 0) or 0),
-        )
+        return Completion(text, prompt_tokens, completion_tokens)
 
 
 def groq_client(api_key: str, model: str | None = None, **kw: Any) -> ChatClient:

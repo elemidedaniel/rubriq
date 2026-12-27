@@ -4,6 +4,20 @@ Paste an AI answer and a rubric. Rubriq scores every criterion with a short reas
 
 **Status:** Phase 5 complete (scoring engine, command line, AI judge with injection defences, the API, and the web app: rubric builder with templates and a rubric check, results with highlighted evidence, human review with agreement, history, compare mode, import/export and shareable reports). Quality pass (golden set, end-to-end tests, security review) is next. API reference: [docs/api.md](docs/api.md). Try it offline: `make demo`; with a key see [docs/judge.md](docs/judge.md). See [docs/build-track.md](docs/build-track.md).
 
+## Deploy to Vercel
+
+The web app and the API deploy together as one project on one domain ([vercel.json](vercel.json) uses Vercel Services, which Vercel marks as beta).
+
+1. On vercel.com choose **Add New → Project** and import this repository.
+2. Leave **Root Directory** as the repository root. No build settings or environment variables are needed.
+3. Deploy, then check `/health`, and score the example with the Demo judge and with your own Groq key.
+
+Visitors paste their own key in Settings. **Do not set `RUBRIQ_USE_SERVER_KEY` or `GROQ_API_KEY` on a public deployment**, or anyone can spend your key. Do not set `RUBRIQ_ALLOW_CUSTOM_URLS` or `RUBRIQ_TRUST_PROXY` either.
+
+Limits when hosted:
+- The rate limit and the cap on concurrent runs are counted per server instance, not across the whole site.
+- A request can run for 300 seconds at most on the free plan. A large comparison on a slow or rate-limited model can hit that.
+
 ## Why it is different
 - **Evidence you can check.** Every AI score must quote the answer, and the code verifies the quote is really there.
 - **Rules are scored by code.** Word counts, required terms and valid JSON never go to an AI.

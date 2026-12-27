@@ -120,7 +120,7 @@ export function explain(e: unknown): { title: string; hint: string; openSettings
   const server = e instanceof ApiException ? e.message : "";
   switch (code) {
     case "network":
-      return { title: "Can't reach the Rubriq server", hint: "Start it with make api in Terminal, then try again." };
+      return { title: "Can't reach the Rubriq server", hint: import.meta.env.DEV ? "Start it with make api in Terminal, then try again." : "Check your connection, then try again." };
     case "missing_key":
       return { title: "No AI key yet", hint: "Add your Groq key in Settings, or switch to the Demo judge.", openSettings: true };
     case "judge_auth_failed":

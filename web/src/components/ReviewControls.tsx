@@ -18,7 +18,9 @@ export function ReviewControls({
   onReview: (override: { score: number | null; note: string } | null) => void;
 }) {
   const [editing, setEditing] = useState(false);
-  const [score, setScore] = useState<string>(String(result.override?.score ?? result.score ?? options(criterion.kind)[0]));
+  // null is a real choice ("Not applicable"), so it must not fall through to another score
+  const current = result.override ? result.override.score : result.error ? options(criterion.kind)[0] : result.score;
+  const [score, setScore] = useState<string>(String(current));
   const [note, setNote] = useState(result.override?.note ?? "");
   const sid = useId();
   const nid = useId();

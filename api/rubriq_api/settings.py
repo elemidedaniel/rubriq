@@ -35,6 +35,8 @@ class Settings:
             max_body_kb=_int("RUBRIQ_MAX_BODY_KB", 512) or 512,
             max_concurrent=_int("RUBRIQ_MAX_CONCURRENT", 4) or 4,
             cors_origins=tuple(o.strip() for o in origins.split(",") if o.strip()),
-            trust_proxy=os.environ.get("RUBRIQ_TRUST_PROXY") == "1",
+            # Vercel sits in front of every request and sets X-Forwarded-For itself. Without
+            # this, all visitors would share one rate limit.
+            trust_proxy=os.environ.get("RUBRIQ_TRUST_PROXY", os.environ.get("VERCEL", "")) == "1",
             use_server_key=os.environ.get("RUBRIQ_USE_SERVER_KEY") == "1",
         )

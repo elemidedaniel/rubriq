@@ -1,6 +1,6 @@
 /* The rubric as the person edits it (all text fields), plus checks and conversion to the API shape. */
 
-import type { Criterion, Kind, RuleSpec, Rubric } from "../api/types";
+import type { Criterion, Kind, RuleSpec, Rubric, Thresholds } from "../api/types";
 
 export type RuleType = RuleSpec["type"];
 
@@ -29,6 +29,7 @@ export interface DraftRubric {
   name: string;
   description: string;
   criteria: DraftCriterion[];
+  thresholds?: Thresholds;
 }
 
 export const LIMITS = { name: 120, title: 120, description: 1000, criteria: 30, terms: 50, term: 100, pattern: 200 };
@@ -105,6 +106,7 @@ export function fromRubric(r: Rubric): DraftRubric {
   return {
     name: r.name,
     description: r.description,
+    ...(r.thresholds && { thresholds: r.thresholds }),
     criteria: r.criteria.map((c) => {
       const rule = emptyRule();
       if (c.rule) {
@@ -208,7 +210,7 @@ export function validate(d: DraftRubric): { rubric: Rubric | null; problems: Pro
   }
   const ok = problems.rubric.length === 0 && Object.keys(problems.byKey).length === 0;
   return {
-    rubric: ok ? { name: d.name.trim(), description: d.description.trim(), criteria } : null,
+    rubric: ok ? { name: d.name.trim(), description: d.description.trim(), criteria, ...(d.thresholds && { thresholds: d.thresholds }) } : null,
     problems,
   };
 }

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
+import os
 import threading
 from collections.abc import AsyncIterator
 from typing import Any
@@ -132,12 +133,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/v1/providers", response_model=ProvidersResponse)
     def providers() -> ProvidersResponse:
+        own_url = os.environ.get("RUBRIQ_BASE_URL", "")
         return ProvidersResponse(
             providers=[
                 ProviderInfo(id="groq", label="Groq", needs_key=not server_key("groq", cfg),
                              default_model=GROQ_DEFAULT_MODEL, available=True),
                 ProviderInfo(id="openai-compatible", label="OpenAI-compatible server",
-                             needs_key=not server_key("openai-compatible", cfg), default_model=None,
+                             needs_key=not server_key("openai-compatible", cfg, own_url),
+                             default_model=None,
                              available=cfg.allow_custom_urls,
                              note="" if cfg.allow_custom_urls
                              else "Turned off on this server."),

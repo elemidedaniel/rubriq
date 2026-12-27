@@ -79,11 +79,18 @@ def check_provider_host(host: str, resolve: bool) -> None:
         raise refuse
 
 
-def server_key(provider: str, settings: Settings) -> str | None:
+def server_key(provider: str, settings: Settings, base_url: str | None = None) -> str | None:
     """A key kept on the server (from .env), used only when the owner switched that on.
-    Never returned to anyone. Off by default: on a public site it would let anyone spend it."""
+    Never returned to anyone. Off by default: on a public site it would let anyone spend it.
+
+    For a custom provider the key is only ever sent to the owner's own RUBRIQ_BASE_URL, never to
+    an address chosen by the caller, who could otherwise collect the key on their own server."""
     if not settings.use_server_key:
         return None
+    if provider != "groq":
+        own = os.environ.get("RUBRIQ_BASE_URL", "").strip().rstrip("/")
+        if not own or (base_url or "").strip().rstrip("/") != own:
+            return None
     name = "GROQ_API_KEY" if provider == "groq" else "RUBRIQ_API_KEY"
     return os.environ.get(name, "").strip() or None
 
@@ -91,7 +98,7 @@ def server_key(provider: str, settings: Settings) -> str | None:
 def build_judge(spec: JudgeSpec, key: str | None, settings: Settings) -> Judge:
     if spec.provider == "mock":
         return MockJudge()
-    key = key if key and key.strip() else server_key(spec.provider, settings)
+    key = key if key and key.strip() else server_key(spec.provider, settings, spec.base_url)
     if not key:
         raise ApiError(400, "missing_key", "Send your AI provider key in the X-Judge-Key header.")
     kw = {"transport": settings.transport} if settings.transport else {}

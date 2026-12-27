@@ -35,4 +35,4 @@ Scope: the API (`api/`), the judge client (`core/rubriq/client.py`), rule evalua
 2. **Rate limiting is per process and in memory.** Two server processes each allow the full rate; a restart forgets everyone. Fine for one process; use a shared store (or the proxy's limiter) when scaling out (Phase 7 note).
 3. **"Remember on this device" keeps the key in local storage**, readable by any script on that site. That is why it is off by default and labelled. The site sets no third-party scripts.
 4. **No sign-in.** Rubriq has no accounts. A public deployment spends the visitor's own key, not yours, unless you enable the server key; do not enable it on a public site.
-5. **Content-Security-Policy** belongs to whatever serves the web app. Phase 7 ships a recommended policy with the deployment files.
+5. **Content-Security-Policy** is set for the hosted site in `vercel.json`. Another host must set its own.

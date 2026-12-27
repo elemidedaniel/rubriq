@@ -1,5 +1,5 @@
 import { Fragment, useMemo } from "react";
-import { buildSegments, type Span } from "../api/highlight";
+import { buildSegments, evidenceSpans } from "../api/highlight";
 import type { CriterionResult } from "../api/types";
 
 /** The answer that was scored, with every verified quote highlighted. Choose a criterion to see only its quotes. */
@@ -16,13 +16,7 @@ export function EvidenceView({
   activeId: string | null;
   onActive: (id: string | null) => void;
 }) {
-  const spans = useMemo<Span[]>(
-    () =>
-      results.flatMap((r) =>
-        r.evidence.flatMap((e) => (e.verified && e.start !== null && e.end !== null ? [{ start: e.start, end: e.end, id: r.criterion_id }] : [])),
-      ),
-    [results],
-  );
+  const spans = useMemo(() => evidenceSpans(answer, results), [answer, results]);
   const segments = useMemo(() => buildSegments(answer, spans), [answer, spans]);
   const withEvidence = results.filter((r) => spans.some((s) => s.id === r.criterion_id));
 

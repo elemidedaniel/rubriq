@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { compareAnswers, explain, getProviders, rescore } from "./api/client";
 import type { CompareRequest, JudgeSpec, ProvidersResponse, ScoreRequest } from "./api/types";
 import { AnswerEditor, MAX_ANSWER } from "./components/AnswerEditor";
@@ -92,7 +92,7 @@ export default function App() {
   };
 
   const loadExample = () => {
-    setWork((w) => ({ ...w, rubric: fromRubric(EXAMPLE_RUBRIC), question: EXAMPLE_QUESTION, answer: EXAMPLE_ANSWER }));
+    setWork((w) => ({ ...w, rubric: fromRubric(EXAMPLE_RUBRIC), question: EXAMPLE_QUESTION, answer: EXAMPLE_ANSWER, reference: "" }));
     setProblems(null);
     setAnswerError(null);
     setView("edit");
@@ -153,7 +153,9 @@ export default function App() {
   });
   const keyMissing = settings.provider !== "mock" && !apiKey && (info ? info.needs_key : true);
 
+  const comparing = useRef(false);
   const runCompare = useCallback(async () => {
+    if (comparing.current) return;
     const { rubric, problems: found } = validate(work.rubric);
     if (!rubric) {
       setProblems(found);
@@ -181,11 +183,14 @@ export default function App() {
     };
     setTab("results");
     setCmp({ status: "running", count: body.answers.length });
+    comparing.current = true;
     try {
       const data = await compareAnswers(body, settings.provider === "mock" ? null : apiKey || null);
       setCmp({ status: "done", data, criteria: rubric.criteria });
     } catch (error) {
       setCmp({ status: "error", error });
+    } finally {
+      comparing.current = false;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [work, settings, apiKey, info]);
@@ -200,7 +205,7 @@ export default function App() {
     try {
       const results = last.evaluation.results.map((r) => (r.criterion_id === id ? { ...r, override } : r));
       const evaluation = await rescore({ rubric: last.request.rubric, results, meta: last.evaluation.meta });
-      replace(evaluation);
+      replace(last.evaluation, evaluation);
       if (saved) void getDb().then((d) => d.putRun({ id: saved.id, at: saved.at, request: last.request, evaluation }));
     } catch (e) {
       const x = explain(e);
@@ -234,7 +239,7 @@ export default function App() {
       const rubric = parseRubric(await readFile(file));
       setDraft(fromRubric(rubric));
       setProblems(null);
-      setRubricMsg({ tone: "ok", text: `Imported “${rubric.name || file.name}” with ${rubric.criteria.length} criteri${rubric.criteria.length === 1 ? "on" : "a"}.` });
+      setRubricMsg({ tone: "ok", text: `Imported “${rubric.name || file.name}” with ${rubric.criteria.length} criteri${rubric.criteria.length === 1 ? "on" : "a"}${rubric.thresholds ? " and its own verdict thresholds" : ""}.` });
     } catch (e) {
       setRubricMsg({ tone: "bad", text: e instanceof ImportError ? e.message : "Could not read that file." });
     }
@@ -263,19 +268,20 @@ export default function App() {
     setDialog(null);
   };
 
-  // Ctrl or Cmd + Enter scores from anywhere.
+  const running = mode === "score" ? run.status === "running" : cmp.status === "running";
+
+  // Ctrl or Cmd + Enter scores from anywhere except a dialog, and never while already scoring.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
         e.preventDefault();
-        void primary();
+        if (!running && !e.repeat && !document.querySelector("dialog[open]")) void primary();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [primary]);
+  }, [primary, running]);
 
-  const running = mode === "score" ? run.status === "running" : cmp.status === "running";
   const evaluation = last?.evaluation ?? null;
   const scored = last?.request ?? null;
   const stale = useMemo(() => {

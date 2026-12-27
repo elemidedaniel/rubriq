@@ -2,7 +2,7 @@
    The answer and every quote are untrusted text, so everything is escaped. */
 
 import type { Evaluation, ScoreRequest } from "../api/types";
-import { buildSegments } from "../api/highlight";
+import { buildSegments, evidenceSpans } from "../api/highlight";
 import { outcomeOf, scoreText } from "./outcome";
 
 const WORD = { pass: "Pass", fail: "Fail", na: "Not applicable", error: "Not scored" } as const;
@@ -74,7 +74,7 @@ blockquote{margin:6px 0;padding:2px 0 2px 12px;border-left:3px solid #2f5be0;col
 export function toHtml(req: ScoreRequest, ev: Evaluation, date = new Date()): string {
   const titles = Object.fromEntries(req.rubric.criteria.map((c) => [c.id, c.title]));
   const rs = rows(req, ev);
-  const spans = ev.results.flatMap((r) => r.evidence.filter((e) => e.verified && e.start !== null && e.end !== null).map((e) => ({ start: e.start as number, end: e.end as number, id: r.criterion_id })));
+  const spans = evidenceSpans(req.submission.answer, ev.results);
   const answer = buildSegments(req.submission.answer, spans)
     .map((s) => (s.ids.length ? `<mark title="${esc(s.ids.map((id) => titles[id] ?? id).join(", "))}">${esc(s.text)}</mark>` : esc(s.text)))
     .join("");

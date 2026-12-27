@@ -72,7 +72,7 @@ export const TEMPLATES: Template[] = [
         scale("tone", "Polite and calm tone", "Friendly and respectful, even if the customer is upset.", 3),
         yesNo("next_step", "Says what happens next", "The customer knows the next step.", 2),
         words("length", "Under 150 words", 150),
-        avoids("no_jargon", "No internal jargon", ["ticket id", "escalate to tier", "SLA"]),
+        avoids("no_jargon", "No internal jargon", ["ticket id", "escalate to tier", "our SLA"]),
       ],
     },
   },

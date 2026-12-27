@@ -727,6 +727,7 @@ def test_providers_say_whether_a_key_is_needed(monkeypatch: pytest.MonkeyPatch) 
     ]
     monkeypatch.setenv("GROQ_API_KEY", "gsk_x")
     monkeypatch.setenv("RUBRIQ_API_KEY", "k")
+    monkeypatch.setenv("RUBRIQ_BASE_URL", "https://llm.example.com/v1")
     got = {p["id"]: p["needs_key"] for p in on.get("/v1/providers").json()["providers"]}
     assert got == {"groq": False, "openai-compatible": False, "mock": False}
     off = TestClient(create_app(Settings()))

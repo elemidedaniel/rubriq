@@ -2,7 +2,7 @@
    If the browser blocks storage we fall back to memory, so scoring always works; `persistent` says which. */
 
 import type { Evaluation, Rubric, ScoreRequest } from "../api/types";
-import { ImportError, MAX_IMPORT_BYTES } from "./transfer";
+import { ImportError, MAX_IMPORT_BYTES, parseRubric } from "./transfer";
 
 export const MAX_RUNS = 200;
 
@@ -75,19 +75,43 @@ function idb(handle: IDBDatabase): Db {
   const tx = (store: "runs" | "rubrics", mode: IDBTransactionMode) => handle.transaction(store, mode).objectStore(store);
   const db: Db = {
     persistent: true,
-    runs: async () => newest(await done(tx("runs", "readonly").getAll() as IDBRequest<RunRecord[]>)),
+    runs: async () => newest((await done(tx("runs", "readonly").getAll() as IDBRequest<unknown[]>)).filter(isRun)),
     putRun: async (r) => {
       await done(tx("runs", "readwrite").put(r));
       await trim(db);
     },
     deleteRun: async (id) => void (await done(tx("runs", "readwrite").delete(id))),
     clearRuns: async () => void (await done(tx("runs", "readwrite").clear())),
-    rubrics: async () => newest(await done(tx("rubrics", "readonly").getAll() as IDBRequest<SavedRubric[]>)),
+    rubrics: async () => newest((await done(tx("rubrics", "readonly").getAll() as IDBRequest<unknown[]>)).filter(isSaved)),
     putRubric: async (r) => void (await done(tx("rubrics", "readwrite").put(r))),
     deleteRubric: async (id) => void (await done(tx("rubrics", "readwrite").delete(id))),
   };
   return db;
 }
+
+const isRubric = (v: unknown): boolean => {
+  try {
+    parseRubric(JSON.stringify(v));
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** Everything the history list, "Open" and the reports read must be there. */
+function isRun(r: unknown): r is RunRecord {
+  if (!isObj(r) || typeof r.id !== "string" || typeof r.at !== "number" || !isObj(r.request) || !isObj(r.evaluation)) return false;
+  const { submission: s, rubric } = r.request;
+  const ev = r.evaluation;
+  return (
+    isObj(s) && [s.question, s.answer, s.reference].every((t) => typeof t === "string") && isRubric(rubric) &&
+    (ev.overall_display === null || typeof ev.overall_display === "number") && typeof ev.verdict === "string" &&
+    isObj(ev.agreement) && Array.isArray(ev.cap_causes) && Array.isArray(ev.unscored) &&
+    Array.isArray(ev.results) && ev.results.every((x) => isObj(x) && typeof x.criterion_id === "string" && Array.isArray(x.evidence) && Array.isArray(x.runs))
+  );
+}
+
+const isSaved = (r: unknown): r is SavedRubric => isObj(r) && typeof r.id === "string" && typeof r.at === "number" && typeof r.name === "string" && isRubric(r.rubric);
 
 export async function openDb(name = "rubriq"): Promise<Db> {
   try {
@@ -129,8 +153,8 @@ export function parseBackup(text: string): Backup {
     throw new ImportError("That file is not valid JSON.");
   }
   if (!isObj(data) || data.kind !== "backup" || !Array.isArray(data.runs) || !Array.isArray(data.rubrics)) throw new ImportError("That is not a Rubriq backup file.");
-  const runs = data.runs.filter((r): r is RunRecord => isObj(r) && typeof r.id === "string" && typeof r.at === "number" && isObj(r.request) && isObj(r.evaluation));
-  const rubrics = data.rubrics.filter((r): r is SavedRubric => isObj(r) && typeof r.id === "string" && typeof r.at === "number" && typeof r.name === "string" && isObj(r.rubric));
+  const runs = data.runs.filter(isRun);
+  const rubrics = data.rubrics.filter(isSaved);
   if (runs.length !== data.runs.length || rubrics.length !== data.rubrics.length) throw new ImportError("Some entries in that backup are damaged, so nothing was imported.");
   return { rubriq: 1, kind: "backup", runs, rubrics };
 }

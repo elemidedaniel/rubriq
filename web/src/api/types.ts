@@ -21,10 +21,18 @@ export interface Criterion {
   rule: RuleSpec | null;
 }
 
+export interface Thresholds {
+  excellent: number;
+  good: number;
+  needs_work: number;
+}
+
 export interface Rubric {
   name: string;
   description: string;
   criteria: Criterion[];
+  /** Only set by an imported rubric file; the server's defaults apply otherwise. */
+  thresholds?: Thresholds;
 }
 
 export interface Submission {

@@ -127,7 +127,7 @@ def main(argv: list[str] | None = None, judge: Judge | None = None) -> int:
         )
         judge = judge or make_judge(args.judge, args.model, args.base_url)
         ev = evaluate(rubric, submission, judge, args.runs)
-    except (OSError, ValidationError, RubriqError) as e:
+    except (OSError, UnicodeError, ValidationError, RubriqError) as e:
         print(f"rubriq: {e}", file=sys.stderr)
         return 2
     print(ev.model_dump_json(indent=2) if args.json else render(rubric, ev, judge.name))

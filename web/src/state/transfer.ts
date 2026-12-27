@@ -1,14 +1,45 @@
 /* Reading and writing files: rubric, result and backup. Reading never changes anything until the file is accepted. */
 
-import type { Criterion, Evaluation, Rubric, ScoreRequest } from "../api/types";
+import type { Criterion, Evaluation, Rubric, RuleSpec, ScoreRequest, Thresholds } from "../api/types";
 
 export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 const KINDS = ["binary", "scale", "rule"];
-const RULES = ["word_count", "includes", "excludes", "pattern", "json"];
 
 export class ImportError extends Error {}
 
 const obj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+const whole = (v: unknown, min: number): v is number => typeof v === "number" && Number.isInteger(v) && v >= min;
+const strings = (v: unknown): v is string[] => Array.isArray(v) && v.length > 0 && v.every((t) => typeof t === "string" && t.trim() !== "");
+
+/** A complete, well-typed rule, or null. The editor relies on every field being there. */
+function ruleSpec(v: unknown): RuleSpec | null {
+  if (!obj(v)) return null;
+  switch (v.type) {
+    case "word_count": {
+      const min = v.min_words ?? 0;
+      const max = v.max_words ?? null;
+      return whole(min, 0) && (max === null || whole(max, 1)) ? { type: "word_count", min_words: min, max_words: max } : null;
+    }
+    case "includes":
+      return strings(v.terms) && (v.mode === undefined || v.mode === "all" || v.mode === "any") ? { type: "includes", terms: v.terms, mode: v.mode ?? "all" } : null;
+    case "excludes":
+      return strings(v.terms) ? { type: "excludes", terms: v.terms } : null;
+    case "pattern":
+      return typeof v.pattern === "string" && v.pattern !== "" ? { type: "pattern", pattern: v.pattern, must_match: v.must_match !== false } : null;
+    case "json":
+      return { type: "json" };
+    default:
+      return null;
+  }
+}
+
+function thresholds(v: unknown): Thresholds {
+  const t = obj(v) ? { excellent: 85, good: 70, needs_work: 50, ...v } : null;
+  if (!t || !whole(t.needs_work, 1) || !whole(t.good, 1) || !whole(t.excellent, 1) || !(t.needs_work < t.good && t.good < t.excellent && t.excellent <= 100))
+    throw new ImportError("The verdict thresholds must be whole numbers with needs_work < good < excellent, up to 100.");
+  return { excellent: t.excellent, good: t.good, needs_work: t.needs_work };
+}
 
 function criterion(v: unknown, i: number): Criterion {
   const at = `Criterion ${i + 1}`;
@@ -19,9 +50,10 @@ function criterion(v: unknown, i: number): Criterion {
   if (typeof weight !== "number" || !Number.isInteger(weight) || weight < 1 || weight > 10) throw new ImportError(`${at} (${v.title}) needs a weight from 1 to 10.`);
   let rule: Criterion["rule"] = null;
   if (v.kind === "rule") {
-    if (!obj(v.rule) || typeof v.rule.type !== "string" || !RULES.includes(v.rule.type)) throw new ImportError(`${at} (${v.title}) is a rule but has no valid rule setting.`);
-    rule = v.rule as unknown as Criterion["rule"];
+    rule = ruleSpec(v.rule);
+    if (!rule) throw new ImportError(`${at} (${v.title}) is a rule but has no valid rule setting.`);
   }
+  if (obj(v.anchors) && !Object.values(v.anchors).every((a) => typeof a === "string")) throw new ImportError(`${at} (${v.title}) has a scale description that is not text.`);
   return {
     id: typeof v.id === "string" && v.id ? v.id : `c${i + 1}`,
     title: v.title,
@@ -54,6 +86,7 @@ export function parseRubric(text: string): Rubric {
     name: typeof data.name === "string" ? data.name : "",
     description: typeof data.description === "string" ? data.description : "",
     criteria,
+    ...(data.thresholds !== undefined && data.thresholds !== null && { thresholds: thresholds(data.thresholds) }),
   };
 }
 

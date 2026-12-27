@@ -105,6 +105,8 @@ def _json(_rule: JsonRule, answer: str) -> RuleOutcome:
         json.loads(answer.strip())
     except json.JSONDecodeError as e:
         return RuleOutcome(False, f"Not valid JSON: {e.msg} at line {e.lineno}, column {e.colno}.")
+    except RecursionError:
+        return RuleOutcome(False, "Not checked: the JSON is nested too deeply to read.")
     return RuleOutcome(True, "Valid JSON.")
 
 

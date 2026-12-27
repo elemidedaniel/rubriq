@@ -1,7 +1,7 @@
 /* Browser storage that never throws. The key is kept apart: this tab only, unless the person opts in. */
 
 import type { ProviderId } from "../api/types";
-import { emptyDraft, type DraftRubric } from "./rubric";
+import { emptyCriterion, emptyDraft, type DraftCriterion, type DraftRubric } from "./rubric";
 
 const WORK = "rubriq-work";
 const SETTINGS = "rubriq-settings";
@@ -52,6 +52,15 @@ function readCandidates(v: unknown): Candidate[] {
   return ok ? (v as Candidate[]) : emptyCandidates();
 }
 
+/** Keep each stored field only if it still has the right type; a bad draft must not break the app. */
+function like<T>(blank: T, stored: unknown): T {
+  if (typeof blank !== "object" || blank === null) return typeof stored === typeof blank ? (stored as T) : blank;
+  const from = (typeof stored === "object" && stored !== null ? stored : {}) as Record<string, unknown>;
+  return Object.fromEntries(Object.entries(blank).map(([k, v]) => [k, like(v, from[k])])) as T;
+}
+
+const repair = (c: unknown): DraftCriterion => like(emptyCriterion(), c);
+
 export function loadWork(): Work {
   const raw = read(local(), WORK);
   if (!raw) return emptyWork();
@@ -59,7 +68,12 @@ export function loadWork(): Work {
     const w = JSON.parse(raw) as Partial<Work>;
     if (!w.rubric || !Array.isArray(w.rubric.criteria) || w.rubric.criteria.length === 0) return emptyWork();
     return {
-      rubric: w.rubric,
+      rubric: {
+        name: like("", w.rubric.name),
+        description: like("", w.rubric.description),
+        criteria: w.rubric.criteria.map(repair),
+        ...(w.rubric.thresholds && { thresholds: like({ excellent: 85, good: 70, needs_work: 50 }, w.rubric.thresholds) }),
+      },
       question: typeof w.question === "string" ? w.question : "",
       answer: typeof w.answer === "string" ? w.answer : "",
       reference: typeof w.reference === "string" ? w.reference : "",

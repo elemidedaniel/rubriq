@@ -43,7 +43,7 @@ export function useScore() {
   }, []);
 
   /** Swap in a recalculated evaluation (after a person reviewed a score). */
-  const replace = useCallback((evaluation: Evaluation) => setLast((l) => (l ? { ...l, evaluation } : l)), []);
+  const replace = useCallback((from: Evaluation, evaluation: Evaluation) => setLast((l) => (l && l.evaluation === from ? { ...l, evaluation } : l)), []);
 
   const cancel = useCallback(() => {
     ctrl.current?.abort();
