@@ -20,3 +20,13 @@ export function scoreText(c: Criterion, r: CriterionResult): string {
   if (r.error && !r.override) return "Not scored";
   return formatScore(c.kind, r.override ? r.override.score : r.score);
 }
+
+/** An AI score that says something is there, with no quote the code could find in the answer. */
+export function isUnchecked(r: CriterionResult): boolean {
+  return r.source === "ai" && !r.error && r.score !== null && r.score !== 0 && !r.evidence.some((e) => e.verified);
+}
+
+/** The unchecked scores that no person has reviewed yet, so the total still rests on them. */
+export function uncheckedIds(results: CriterionResult[]): string[] {
+  return results.filter((r) => !r.override && isUnchecked(r)).map((r) => r.criterion_id);
+}

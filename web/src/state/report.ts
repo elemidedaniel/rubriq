@@ -3,7 +3,7 @@
 
 import type { Evaluation, ScoreRequest } from "../api/types";
 import { buildSegments, evidenceSpans } from "../api/highlight";
-import { outcomeOf, scoreText } from "./outcome";
+import { outcomeOf, scoreText, uncheckedIds } from "./outcome";
 
 const WORD = { pass: "Pass", fail: "Fail", na: "Not applicable", error: "Not scored" } as const;
 
@@ -18,6 +18,8 @@ function flags(ev: Evaluation, titles: Record<string, string>): string[] {
   const out: string[] = [];
   if (ev.incomplete) out.push(`${ev.unscored.length} criterion(s) could not be scored: ${ev.unscored.map((id) => titles[id] ?? id).join(", ")}.`);
   if (ev.cap_causes.length) out.push(`A critical criterion failed (${ev.cap_causes.map((id) => titles[id] ?? id).join(", ")}), so the verdict is Fail${ev.capped ? " and the score was capped at 40" : ""}.`);
+  const unverified = uncheckedIds(ev.results);
+  if (unverified.length) out.push(`Not verified: no quote was found in the answer for ${unverified.map((id) => titles[id] ?? id).join(", ")}. The total still counts ${unverified.length === 1 ? "that score" : "those scores"}.`);
   if (ev.low_confidence) out.push("Low confidence: the AI was unsure on several criteria.");
   return out;
 }

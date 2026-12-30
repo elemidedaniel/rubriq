@@ -48,6 +48,7 @@ A rubric can change these three thresholds. The 40 cap for critical failures is 
 - The code searches for each quote in the answer (ignoring differences in whitespace and capitalisation only). A quote that is found gets exact start and end positions and is marked **verified**.
 - A quote that is not found is marked **unverified** and is shown in a warning style. It never counts as evidence.
 - A result with no verified quote is marked **unsupported**. It still gets a score, but the screen says plainly that the score has no checked evidence. A score of 0 (the answer lacks the thing) and not applicable need no quote, because an absence cannot be quoted.
+- Unsupported scores still count in the total. The headline, comparison and shared report name or count the ones nobody has reviewed.
 - A reason is two sentences at most.
 
 ## Consistency (repeated runs)

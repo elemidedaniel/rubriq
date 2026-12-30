@@ -5,7 +5,7 @@ import { ReviewControls } from "./ReviewControls";
 import { ScoreRing } from "./ScoreRing";
 import { Button, Tag } from "./ui";
 
-import { outcomeOf, scoreText, type Outcome } from "../state/outcome";
+import { isUnchecked, outcomeOf, scoreText, uncheckedIds, type Outcome } from "../state/outcome";
 
 export { outcomeOf, scoreText };
 export type { Outcome };
@@ -102,6 +102,7 @@ export function ResultsView({
   const demo = evaluation.meta?.judge.startsWith("mock") ?? false;
   const byId = new Map(criteria.map((c) => [c.id, c]));
   const titles = (ids: string[]) => ids.map((id) => byId.get(id)?.title ?? id).join(", ");
+  const unverified = uncheckedIds(evaluation.results);
   return (
     <div className="flex flex-col gap-5">
       {stale && (
@@ -147,7 +148,7 @@ export function ResultsView({
         </div>
       )}
 
-      {(evaluation.cap_causes.length > 0 || evaluation.incomplete || evaluation.low_confidence) && (
+      {(evaluation.cap_causes.length > 0 || evaluation.incomplete || evaluation.low_confidence || unverified.length > 0) && (
         <ul className="m-0 flex list-none flex-col gap-2 p-0 text-[0.875rem]">
           {evaluation.cap_causes.length > 0 && (
             <li className="rounded-md border border-fail/60 bg-surface-2 px-3 py-2">
@@ -157,6 +158,11 @@ export function ResultsView({
           {evaluation.incomplete && (
             <li className="rounded-md border border-warn/60 bg-surface-2 px-3 py-2">
               {evaluation.unscored.length} criterion(s) could not be scored ({titles(evaluation.unscored)}). The score above covers only the rest. Press Score again to retry.
+            </li>
+          )}
+          {unverified.length > 0 && (
+            <li className="rounded-md border border-warn/60 bg-surface-2 px-3 py-2">
+              Not verified: no quote was found in the answer for {titles(unverified)}. The total above still counts {unverified.length === 1 ? "that score" : "those scores"}, so check before trusting it.
             </li>
           )}
           {evaluation.low_confidence && (
@@ -172,7 +178,7 @@ export function ResultsView({
           const o = outcomeOf(c, r);
           const s = OUTCOME[o];
           const showEvidence = r.source !== "rule" && (r.score ?? 0) !== 0 && r.evidence.length > 0;
-          const unchecked = r.source === "ai" && !r.error && r.score !== null && r.score !== 0 && !r.evidence.some((e) => e.verified);
+          const unchecked = isUnchecked(r);
           return (
             <li key={r.criterion_id} className={`flex flex-col gap-2 rounded-md border bg-surface p-3.5 ${activeId === r.criterion_id ? "border-accent" : "border-line"}`}>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

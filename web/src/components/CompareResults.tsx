@@ -1,6 +1,6 @@
 import { explain } from "../api/client";
 import type { CompareResponse, Criterion } from "../api/types";
-import { formatScore } from "../state/outcome";
+import { formatScore, uncheckedIds } from "../state/outcome";
 import { AlertIcon, CheckIcon } from "./icons";
 import { Button } from "./ui";
 
@@ -73,6 +73,7 @@ export function CompareResults({ state, onRetry, onSettings }: { state: CompareS
                   {r.verdict}
                   {ev?.incomplete ? " · partial, not ranked" : ""}
                   {ev?.low_confidence ? " · low confidence" : ""}
+                  {ev && uncheckedIds(ev.results).length > 0 ? ` · ${uncheckedIds(ev.results).length} not verified` : ""}
                 </span>
               </span>
               <span className="font-mono text-[1.125rem] font-semibold tabular-nums">{r.overall_display === null ? "–" : r.overall_display.toFixed(1)}</span>
