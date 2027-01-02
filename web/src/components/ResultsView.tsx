@@ -19,7 +19,7 @@ const OUTCOME = {
 
 export type RunState =
   | { status: "idle" }
-  | { status: "running"; done: number; total: number }
+  | { status: "running"; done: number; total: number; waiting?: number }
   | { status: "error"; error: unknown }
   | { status: "done" };
 
@@ -59,10 +59,15 @@ export function ResultsView({
         <p className="m-0 font-medium">
           Scoring… {run.done} of {run.total} criteria
         </p>
+        {run.waiting ? (
+          <p role="status" className="m-0 text-[0.875rem] text-muted">
+            Groq's free limit was reached. Continuing by itself in about {run.waiting} s, so keep this page open.
+          </p>
+        ) : null}
         <div role="progressbar" aria-label="Scoring progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="h-2 overflow-hidden rounded-full bg-surface-2">
           <div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${Math.max(pct, 4)}%` }} />
         </div>
-        <p className="m-0 text-[0.8125rem] text-muted">Each criterion is judged separately and checked against the answer.</p>
+        <p className="m-0 text-[0.8125rem] text-muted">Each criterion gets its own score, reason and quotes from the answer.</p>
       </div>
     );
   }
@@ -227,6 +232,7 @@ export function ResultsView({
 
       {evaluation.meta && (
         <p className="m-0 font-mono text-[0.75rem] text-muted">
+          {evaluation.meta.requested_runs && evaluation.meta.requested_runs > evaluation.meta.runs ? `Only ${evaluation.meta.runs} of ${evaluation.meta.requested_runs} runs finished because of the provider's limit · ` : ""}
           {evaluation.meta.judge} · {evaluation.meta.calls} calls · {(evaluation.meta.prompt_tokens + evaluation.meta.completion_tokens).toLocaleString()} tokens · {(evaluation.meta.elapsed_ms / 1000).toFixed(1)} s
         </p>
       )}

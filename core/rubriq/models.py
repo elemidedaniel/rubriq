@@ -188,6 +188,7 @@ class Meta(_Model):
     judge: str
     model: str = ""
     runs: int = 0
+    requested_runs: int = 0
     calls: int = 0
     failed_calls: int = 0
     prompt_tokens: int = 0

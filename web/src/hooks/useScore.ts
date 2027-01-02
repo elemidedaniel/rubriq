@@ -22,7 +22,7 @@ export function useScore() {
     ctrl.current = c;
     setRun({ status: "running", done: 0, total: request.rubric.criteria.length });
     try {
-      const evaluation = await scoreStream(request, key, (p) => setRun({ status: "running", done: p.done, total: p.total }), c.signal);
+      const evaluation = await scoreStream(request, key, (p) => setRun({ status: "running", done: p.done, total: p.total, waiting: p.waiting }), c.signal);
       if (c.signal.aborted) return null;
       const finished = { request, evaluation };
       setLast(finished);

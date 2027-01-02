@@ -1,6 +1,6 @@
 # The AI judge
 
-**One criterion per call.** The judge sees the criterion, the question, an optional reference and the answer, and replies with one JSON object: `score`, `reason`, `quotes`.
+**Criteria graded together.** Free provider plans allow only a few requests per minute, so all judged criteria go in one call per run (up to 8 per call). The prompt tells the judge to grade each on its own. A single criterion gets its own prompt. Further runs are skipped for a criterion once one score already has a majority, since the median can no longer change.
 
 **Where untrusted text goes.** Question, reference and answer sit inside blocks fenced by a random marker (`<<<START ANSWER 3fa9…>>>`) that is regenerated if the text happens to contain it. The system prompt is fixed and never contains user text. The answer is never modified.
 
@@ -8,7 +8,7 @@
 
 **Evidence is checked by code.** Every quote must appear in the answer. A score with no verified quote is shown as *unsupported*, so a model cannot forge support.
 
-**Retries.** 429 and 5xx are retried twice, honouring Retry-After (capped at 20 s). A rejected key (401/403) or wrong model (400/404) stops immediately with a plain message.
+**Retries.** 429 and 5xx are retried up to three times, honouring Retry-After. A run waits at most 150 s in total for rate limits; a longer wait (such as a daily limit) is reported at once. If a limit stops a later run, the finished runs are still scored. A rejected key (401/403) or wrong model (400/404) stops immediately with a plain message.
 
 **Providers.** Groq, or any OpenAI-compatible server. Put `GROQ_API_KEY` (or `RUBRIQ_API_KEY`, `RUBRIQ_BASE_URL`, `RUBRIQ_MODEL`) in a `.env` file (copy `.env.example`) or export it in your shell.
 

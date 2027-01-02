@@ -66,6 +66,7 @@ export interface Meta {
   judge: string;
   model: string;
   runs: number;
+  requested_runs?: number;
   calls: number;
   failed_calls: number;
   prompt_tokens: number;

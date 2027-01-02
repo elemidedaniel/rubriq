@@ -169,7 +169,7 @@ def test_retries_rate_limit_then_succeeds_and_honours_retry_after() -> None:
 
 def test_retry_after_is_capped_and_bad_values_ignored() -> None:
     waits: list[float] = []
-    codes = iter([(429, "999"), (503, "abc"), (200, "")])
+    codes = iter([(503, "999"), (503, "abc"), (200, "")])
 
     def handler(req: httpx.Request) -> httpx.Response:
         code, ra = next(codes)
@@ -181,7 +181,7 @@ def test_retry_after_is_capped_and_bad_values_ignored() -> None:
         "https://x.test", "k", "m", transport=httpx.MockTransport(handler), sleep=waits.append
     )
     c.complete([])
-    assert waits == [20.0, 2.0]
+    assert waits == [65.0, 2.0]
 
 
 def test_exhausted_retries_raise_the_right_error() -> None:

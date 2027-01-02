@@ -29,7 +29,32 @@ def _first_object(text: str) -> dict[str, Any]:
 
 
 def parse_reply(text: str, kind: Kind) -> JudgeOutput:
-    data = _first_object(text)
+    return _grade(_first_object(text), kind)
+
+
+def parse_batch(text: str, kinds: list[Kind]) -> list[JudgeOutput | ReplyError]:
+    """One entry per criterion, in order. A bad or missing entry spoils only itself."""
+    items = _first_object(text).get("results")
+    if not isinstance(items, list):
+        raise ReplyError('the reply needs a list called "results"')
+    found: dict[str, list[dict[str, Any]]] = {}
+    for item in items:
+        if isinstance(item, dict):
+            found.setdefault(str(item.get("key", "")).strip().upper(), []).append(item)
+    graded: list[JudgeOutput | ReplyError] = []
+    for i, kind in enumerate(kinds, 1):
+        matches = found.get(f"C{i}", [])
+        if len(matches) != 1:
+            graded.append(ReplyError(f"C{i} must appear exactly once"))
+            continue
+        try:
+            graded.append(_grade(matches[0], kind))
+        except ReplyError as problem:
+            graded.append(ReplyError(f"C{i}: {problem}"))
+    return graded
+
+
+def _grade(data: dict[str, Any], kind: Kind) -> JudgeOutput:
     score = data.get("score")
     if isinstance(score, bool) or not (score is None or isinstance(score, (int, float))):
         raise ReplyError("score must be a whole number or null")

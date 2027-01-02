@@ -38,7 +38,7 @@ One short entry per real decision. Newest at the bottom. Format: what, why, what
 
 - **D17. Incomplete verdict.** A criterion whose judge replies cannot be read (even after one repair try) is *unscored*. Any unscored criterion makes the verdict Incomplete and the overall is labelled partial. A failed critical criterion still forces Fail. A manual override rescues an unscored criterion.
 - **D18. Provider problems stop the run.** A rejected key, rate limit that outlasts the retries, wrong model or service outage raises a clear error. They are never turned into scores.
-- **D19. One criterion per call, three criteria at a time.** Keeps replies short and checkable, and stays inside free-tier rate limits. Order of results is preserved.
+- **D19. Criteria graded together, one call per run.** One call per criterion exceeded free-tier rate limits with five criteria and three runs (15 calls). Replaced the earlier one-criterion-per-call design. Order of results is preserved.
 - **D20. Keys come from the environment only.** Never from command-line arguments, never in repr, errors or logs.
 - **D21. Default Groq model is a default, not a promise.** Model names change; override with `--model` or `RUBRIQ_MODEL`.
 - **D22. Injection claims are limited to what was measured.** Offline tests prove the structure (fences, fixed system prompt, strict parsing, quote checking). Susceptibility of a real model is measured only by `evals/injection/run.py` with a key.

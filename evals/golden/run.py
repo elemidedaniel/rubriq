@@ -43,7 +43,12 @@ def main(argv: list[str] | None = None) -> int:
             print("Set GROQ_API_KEY in your environment (or .env) first.", file=sys.stderr)
             return 2
         judge = LLMJudge(
-            groq_client(key, os.environ.get("RUBRIQ_MODEL", GROQ_DEFAULT_MODEL)), name="groq"
+            groq_client(
+                key,
+                os.environ.get("RUBRIQ_MODEL", GROQ_DEFAULT_MODEL),
+                max_total_wait=float("inf"),
+            ),
+            name="groq",
         )
     try:
         cases = golden.load(args.cases)

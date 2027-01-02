@@ -238,6 +238,6 @@ def test_the_live_script_runs_end_to_end_with_the_demo_judge(
     assert "GROQ_API_KEY" in capsys.readouterr().err
     assert mod.main(["--judge", "mock", "--cases", str(tmp_path / "none.json")]) == 2
     monkeypatch.setenv("GROQ_API_KEY", "gsk_test")
-    monkeypatch.setattr(mod, "groq_client", lambda key, model: object())
+    monkeypatch.setattr(mod, "groq_client", lambda key, model, **kw: object())
     monkeypatch.setattr(mod, "LLMJudge", lambda client, name: Oracle())
     assert mod.main(["--runs", "1"]) == 0  # a judge that matches the labels meets every bar

@@ -6,10 +6,11 @@ import re
 import statistics
 import threading
 import time
+from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
-from .errors import ScoringError
+from .errors import JudgeRateLimitError, ScoringError
 from .evidence import verify_quote
 from .judge import Judge, JudgeOutput
 from .models import (
@@ -30,6 +31,7 @@ MAX_EVIDENCE = 3
 MAX_REASON_CHARS = 400
 UNCERTAIN_SCALE_SPREAD = 2
 DEFAULT_WORKERS = 3
+BATCH_SIZE = 8
 
 Progress = Callable[[int, int, str], None]  # (done, total, criterion id)
 
@@ -71,22 +73,55 @@ def _evidence(answer: str, outputs: list[JudgeOutput]) -> list[Evidence]:
     return checked[:MAX_EVIDENCE]
 
 
-def _judged(
-    criterion: Criterion, submission: Submission, judge: Judge, runs: int
-) -> tuple[CriterionResult, list[JudgeOutput]]:
-    outputs = [judge.score(criterion, submission) for _ in range(runs)]
+def _settled(outputs: list[JudgeOutput], runs: int) -> bool:
+    """True once one score holds a majority of the runs, so more runs cannot change the median."""
+    counts = Counter(o.score for o in outputs if o.error is None)
+    return bool(counts) and max(counts.values()) * 2 > runs
+
+
+def _batched(
+    criteria: list[Criterion],
+    submission: Submission,
+    score_many: Callable[[list[Criterion], Submission], list[JudgeOutput]],
+    runs: int,
+    cancel: threading.Event | None,
+) -> tuple[list[list[JudgeOutput]], int, int]:
+    """Grade all criteria together, once per run. Returns outputs per criterion, the number of
+    calls made and the number of runs cut off by a rate limit."""
+    outputs: list[list[JudgeOutput]] = [[] for _ in criteria]
+    calls = missed = 0
+    for run in range(runs):
+        pending = [i for i, seen in enumerate(outputs) if not _settled(seen, runs)]
+        if not pending:
+            break
+        if cancel is not None and cancel.is_set():
+            raise Cancelled
+        try:
+            replies: list[JudgeOutput] = []
+            for start in range(0, len(pending), BATCH_SIZE):
+                part = [criteria[i] for i in pending[start : start + BATCH_SIZE]]
+                replies += score_many(part, submission)
+                calls += 1
+        except JudgeRateLimitError:
+            if run == 0:
+                raise
+            missed = runs - run
+            break
+        for i, reply in zip(pending, replies, strict=True):
+            outputs[i].append(reply)
+    return outputs, calls, missed
+
+
+def _judged(criterion: Criterion, outputs: list[JudgeOutput], answer: str) -> CriterionResult:
     readable = [o for o in outputs if o.error is None]
     failed = len(outputs) - len(readable)
     for out in readable:
         check_score(criterion.kind, out.score)
     if len(readable) * 2 <= len(outputs):  # too few readable runs to say anything
         message = next(o.error for o in outputs if o.error)
-        return (
-            CriterionResult(
-                criterion_id=criterion.id, score=None, source="ai", failed_runs=failed,
-                error=f"Could not be scored: {message}",
-            ),
-            outputs,
+        return CriterionResult(
+            criterion_id=criterion.id, score=None, source="ai", failed_runs=failed,
+            error=f"Could not be scored: {message}",
         )  # fmt: skip
     scores = [o.score for o in readable]
     score, uncertain = aggregate(criterion.kind, scores)
@@ -95,13 +130,13 @@ def _judged(
         criterion_id=criterion.id,
         score=score,
         reason=limit_reason(chosen.reason),
-        evidence=_evidence(submission.answer, readable),
+        evidence=_evidence(answer, readable),
         source="ai",
         runs=scores,
         uncertain=uncertain or failed > 0,
         failed_runs=failed,
     )
-    return result, outputs
+    return result
 
 
 def evaluate(
@@ -126,22 +161,25 @@ def evaluate(
         if progress:
             progress(n, total, criterion_id)
 
-    def work(c: Criterion) -> tuple[CriterionResult, list[JudgeOutput]]:
+    def work(c: Criterion) -> list[JudgeOutput]:
         if cancel is not None and cancel.is_set():
             raise Cancelled
-        out = _judged(c, submission, judge, runs)
+        outputs = [judge.score(c, submission) for _ in range(runs)]
         tick(c.id)
-        return out
+        return outputs
 
-    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
-        # map keeps rubric order; a provider error raised by the judge propagates from here
-        done = dict(
-            zip(
-                (c.id for c in judged),
-                pool.map(work, judged),
-                strict=True,
-            )
-        )
+    score_many = getattr(judge, "score_many", None)
+    missed = 0
+    if score_many is not None and len(judged) > 1:
+        gathered, calls, missed = _batched(judged, submission, score_many, runs, cancel)
+        done = dict(zip((c.id for c in judged), gathered, strict=True))
+        for c in judged:
+            tick(c.id)
+    else:
+        with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+            # map keeps rubric order; a provider error raised by the judge propagates from here
+            done = dict(zip((c.id for c in judged), pool.map(work, judged), strict=True))
+        calls = sum(len(outputs) for outputs in done.values())
 
     results: list[CriterionResult] = []
     all_outputs: list[JudgeOutput] = []
@@ -160,16 +198,17 @@ def evaluate(
             )
             tick(c.id)
         else:
-            result, outputs = done[c.id]
-            results.append(result)
+            outputs = done[c.id]
+            results.append(_judged(c, outputs, submission.answer))
             all_outputs.extend(outputs)
 
     evaluation = score_evaluation(rubric, results)
     evaluation.meta = Meta(
         judge=judge.name,
         model=str(getattr(judge, "model", "")),
-        runs=runs,
-        calls=len(all_outputs),
+        runs=runs - missed,
+        requested_runs=runs,
+        calls=calls,
         failed_calls=sum(1 for o in all_outputs if o.error),
         prompt_tokens=sum(o.prompt_tokens for o in all_outputs),
         completion_tokens=sum(o.completion_tokens for o in all_outputs),

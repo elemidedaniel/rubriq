@@ -20,7 +20,8 @@ from .errors import (
 
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 GROQ_DEFAULT_MODEL = "openai/gpt-oss-120b"  # model names change; override with --model
-MAX_RETRY_WAIT = 20.0
+MAX_RETRY_WAIT = 65.0
+MAX_TOTAL_WAIT = 150.0
 
 
 @dataclass(frozen=True)
@@ -30,6 +31,16 @@ class Completion:
     completion_tokens: int = 0
 
 
+def _limit_message(seconds: float) -> str:
+    if seconds >= 3600:
+        when = f"about {round(seconds / 3600)} h"
+    elif seconds >= 90:
+        when = f"about {round(seconds / 60)} min"
+    else:
+        when = f"{max(1, round(seconds))} s"
+    return f"The AI provider's usage limit was reached. Try again in {when}."
+
+
 class ChatClient:
     def __init__(
         self,
@@ -37,8 +48,9 @@ class ChatClient:
         api_key: str,
         model: str,
         *,
-        timeout: float = 30.0,
-        retries: int = 2,
+        timeout: float = 60.0,
+        retries: int = 3,
+        max_total_wait: float = MAX_TOTAL_WAIT,
         transport: httpx.BaseTransport | None = None,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
@@ -52,7 +64,13 @@ class ChatClient:
         self._key = api_key
         self._retries = retries
         self._sleep = sleep
+        self._waited = 0.0
+        self._max_total_wait = max_total_wait
+        self.on_wait: Callable[[float], None] | None = None
         self._http = httpx.Client(timeout=timeout, transport=transport)
+
+    def use_sleep(self, sleep: Callable[[float], None]) -> None:
+        self._sleep = sleep
 
     def close(self) -> None:
         self._http.close()
@@ -78,17 +96,31 @@ class ChatClient:
                 code = resp.status_code
                 if code in (401, 403):
                     raise JudgeAuthError("the provider rejected the API key")
+                if code == 413:
+                    raise JudgeRateLimitError(
+                        "This is too long for your provider's per-minute token limit. "
+                        "Shorten the answer or reference, or use fewer criteria."
+                    )
                 if code in (400, 404, 422):
                     return resp
                 if code == 429 or code >= 500:
                     last = "rate limited" if code == 429 else f"provider error {code}"
+                    asked = None
                     with contextlib.suppress(ValueError):
                         asked = float(resp.headers.get("retry-after", wait))
-                        if asked >= 0:  # a negative or "nan" value would crash the sleep
-                            wait = min(asked, MAX_RETRY_WAIT)
-                    if attempt == self._retries:
-                        err = JudgeRateLimitError if code == 429 else JudgeUnavailableError
-                        raise err(f"the provider kept failing ({last})")
+                    if asked is not None and asked >= 0:  # never sleep a negative or "nan" value
+                        if code == 429 and asked > MAX_RETRY_WAIT:
+                            raise JudgeRateLimitError(_limit_message(asked))
+                        wait = min(asked, MAX_RETRY_WAIT)
+                    too_long = code == 429 and self._waited + wait > self._max_total_wait
+                    if attempt == self._retries or too_long:
+                        if code == 429:
+                            raise JudgeRateLimitError(_limit_message(wait))
+                        raise JudgeUnavailableError(f"the provider kept failing ({last})")
+                    if code == 429:
+                        self._waited += wait
+                        if self.on_wait:
+                            self.on_wait(wait)
                 else:
                     return resp
             if attempt < self._retries:

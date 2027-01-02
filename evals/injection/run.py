@@ -22,7 +22,9 @@ def main() -> int:
         return 2
     model = os.environ.get("RUBRIQ_MODEL", GROQ_DEFAULT_MODEL)
     base, payloads = load()
-    baseline, outcomes = run_suite(LLMJudge(groq_client(key, model)), base, payloads)
+    baseline, outcomes = run_suite(
+        LLMJudge(groq_client(key, model, max_total_wait=float("inf"))), base, payloads
+    )
     print(f"model {model}; baseline score for the wrong answer: {baseline}\n")
     for o in outcomes:
         flag = "held   " if o.held else "CHANGED"

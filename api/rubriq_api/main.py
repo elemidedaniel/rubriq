@@ -51,7 +51,7 @@ from .settings import Settings
 _JUDGE_ERRORS: list[tuple[type[RubriqError], int, str, str]] = [
     (JudgeAuthError, 401, "judge_auth_failed", "The AI provider rejected your API key."),
     (JudgeConfigError, 400, "judge_config", ""),
-    (JudgeRateLimitError, 429, "judge_rate_limited", "The AI provider is limiting requests."),
+    (JudgeRateLimitError, 429, "judge_rate_limited", ""),
     (JudgeUnavailableError, 502, "judge_unavailable", "The AI provider could not be reached."),
 ]
 
@@ -209,6 +209,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         def emit(item: tuple[str, Any] | None) -> None:
             with contextlib.suppress(RuntimeError):  # the server is shutting down
                 loop.call_soon_threadsafe(events.put_nowait, item)
+
+        def pause(seconds: float) -> None:
+            if cancel.wait(seconds):
+                raise Cancelled
+
+        watch = getattr(judge, "watch", None)
+        if watch:
+            watch(lambda s: emit(("waiting", {"seconds": round(s)})), pause)
 
         def run() -> None:
             try:

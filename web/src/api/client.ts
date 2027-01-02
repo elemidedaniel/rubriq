@@ -65,6 +65,7 @@ export const compareAnswers = (body: CompareRequest, key: string | null, signal?
 export interface Progress {
   done: number;
   total: number;
+  waiting?: number;
 }
 
 /** Score with live progress. Resolves with the finished evaluation or throws ApiException. */
@@ -89,6 +90,7 @@ export async function scoreStream(
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let pending = "";
+  let total = body.rubric.criteria.length;
   try {
     for (;;) {
       const { done, value } = await reader.read();
@@ -98,7 +100,8 @@ export async function scoreStream(
       pending = rest;
       for (const ev of events) {
         const data = JSON.parse(ev.data) as Record<string, unknown>;
-        if (ev.event === "start") onProgress({ done: 0, total: Number(data.total) });
+        if (ev.event === "start") onProgress({ done: 0, total: (total = Number(data.total)) });
+        else if (ev.event === "waiting") onProgress({ done: 0, total, waiting: Number(data.seconds) });
         else if (ev.event === "progress") onProgress({ done: Number(data.done), total: Number(data.total) });
         else if (ev.event === "result") return data as unknown as Evaluation;
         else if (ev.event === "error") throw new ApiException(String(data.code), String(data.message));
@@ -130,8 +133,9 @@ export function explain(e: unknown): { title: string; hint: string; openSettings
     case "provider_not_allowed":
       return { title: "This server does not accept custom addresses", hint: "Choose Groq or the Demo judge in Settings.", openSettings: true };
     case "judge_rate_limited":
+      return { title: "Groq's limit was reached", hint: server || "Wait a minute, then score again." };
     case "rate_limited":
-      return { title: "Too many requests", hint: "Wait a minute, then score again." };
+      return { title: "Too many requests", hint: server || "Wait a minute, then score again." };
     case "busy":
       return { title: "The server is busy", hint: "Try again in a moment." };
     case "judge_unavailable":
